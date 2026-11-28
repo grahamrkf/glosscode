@@ -13,8 +13,9 @@ What GlossCode does now, and what may come later.
 - [x] Problem lines tinted yellow (warning), orange (error) or red (machine alarm) with the word at fault underlined; one dismissable banner for controls whose rules are a first draft
 - [x] Grey hints in the gloss for the words a code still needs (`G83` shows `movz:? rplane:? peck:?`). Typing R hides I and J; typing I hides R but keeps J
 - [x] Mode-clash warnings in the status bar
-- [x] Auto N numbering on new lines (step 10, midpoint when there's no room)
-- [x] Renumber that leaves subprogram labels alone
+- [x] Auto N numbering on new lines (step 10, midpoint when there's no room; off by default)
+- [x] Renumber that leaves subprogram labels alone, and leaves the lines jumps and LAP cycles point to alone
+- [x] Click an N number to edit it; right-click › Renumber lines for a selection
 - [x] Undo and redo
 - [x] Find, matching both code and gloss
 - [x] Sort the words on each line into a consistent order

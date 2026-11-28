@@ -154,11 +154,6 @@
    "P1000"
   ],
   [
-   "N195",
-   "M97",
-   "P2000"
-  ],
-  [
    "N200",
    "G65",
    "P9101",
@@ -181,6 +176,12 @@
    "N220",
    "M05",
    "M09"
+  ],
+  [
+   "N225",
+   "M97",
+   "P2000",
+   "(NO N2000: THE CONTROL ALARMS HERE)"
   ],
   [
    "N230",
@@ -794,23 +795,6 @@
     ],
     [
      {
-      "g": "N195",
-      "e": "N195",
-      "d": "Sequence number 195"
-     },
-     {
-      "g": "M97",
-      "e": "call.local",
-      "d": "Local subprogram call"
-     },
-     {
-      "g": "P2000",
-      "e": "label:2000",
-      "d": "Jump to the line labeled N2000 and run it until M99"
-     }
-    ],
-    [
-     {
       "g": "N200",
       "e": "N200",
       "d": "Sequence number 200"
@@ -905,6 +889,29 @@
       "g": "M09",
       "e": "cool.off",
       "d": "Coolant off"
+     }
+    ],
+    [
+     {
+      "g": "N225",
+      "e": "N225",
+      "d": "Sequence number 225"
+     },
+     {
+      "g": "M97",
+      "e": "call.local",
+      "d": "Local subprogram call"
+     },
+     {
+      "g": "P2000",
+      "e": "label:2000",
+      "d": "Jump to the line labeled N2000 and run it until M99"
+     },
+     {
+      "g": "(NO N2000: THE CONTROL ALARMS HERE)",
+      "e": "",
+      "d": "Comment, kept as written",
+      "cm": true
      }
     ],
     [
@@ -1127,33 +1134,33 @@
     },
     {
      "li": 23,
-     "id": "missing-label",
-     "sev": "error",
-     "msg": "M97 P2000 points to N2000, which isn't in this file."
-    },
-    {
-     "li": 24,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "J1 has no decimal point, so the control reads it as J0.001 mm. Write J1. if you mean 1 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "W3 has no decimal point, so the control reads it as W0.003 mm. Write W3. if you mean 3 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "unknown-word",
      "sev": "info",
      "msg": "W3 isn't in the dictionary or this machine's file."
     },
     {
-     "li": 26,
+     "li": 25,
      "id": "m-per-block",
      "sev": "error",
      "msg": "This control allows 1 M-code per line, and this line has 2 (M05, M09)."
+    },
+    {
+     "li": 26,
+     "id": "missing-label",
+     "sev": "error",
+     "msg": "M97 P2000 points to N2000, which isn't in this file."
     },
     {
      "li": 27,
@@ -1759,23 +1766,6 @@
     ],
     [
      {
-      "g": "N195",
-      "e": "N195",
-      "d": "Sequence number 195"
-     },
-     {
-      "g": "M97",
-      "e": "LSUB",
-      "d": "Local subprogram call"
-     },
-     {
-      "g": "P2000",
-      "e": "LBL2000",
-      "d": "Jump to the line labeled N2000 and run it until M99"
-     }
-    ],
-    [
-     {
       "g": "N200",
       "e": "N200",
       "d": "Sequence number 200"
@@ -1872,6 +1862,29 @@
       "g": "M09",
       "e": "COFF",
       "d": "Coolant off"
+     }
+    ],
+    [
+     {
+      "g": "N225",
+      "e": "N225",
+      "d": "Sequence number 225"
+     },
+     {
+      "g": "M97",
+      "e": "LSUB",
+      "d": "Local subprogram call"
+     },
+     {
+      "g": "P2000",
+      "e": "LBL2000",
+      "d": "Jump to the line labeled N2000 and run it until M99"
+     },
+     {
+      "g": "(NO N2000: THE CONTROL ALARMS HERE)",
+      "e": "",
+      "d": "Comment, kept as written",
+      "cm": true
      }
     ],
     [
@@ -2095,33 +2108,33 @@
     },
     {
      "li": 23,
-     "id": "missing-label",
-     "sev": "error",
-     "msg": "M97 P2000 points to N2000, which isn't in this file."
-    },
-    {
-     "li": 24,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "J1 has no decimal point, so the control reads it as J0.001 mm. Write J1. if you mean 1 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "W3 has no decimal point, so the control reads it as W0.003 mm. Write W3. if you mean 3 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "unknown-word",
      "sev": "info",
      "msg": "W3 isn't in the dictionary or this machine's file."
     },
     {
-     "li": 26,
+     "li": 25,
      "id": "m-per-block",
      "sev": "error",
      "msg": "This control allows 1 M-code per line, and this line has 2 (M05, M09)."
+    },
+    {
+     "li": 26,
+     "id": "missing-label",
+     "sev": "error",
+     "msg": "M97 P2000 points to N2000, which isn't in this file."
     },
     {
      "li": 27,
@@ -2723,24 +2736,6 @@
     ],
     [
      {
-      "g": "N195",
-      "e": "N195",
-      "d": "Sequence number 195"
-     },
-     {
-      "g": "M97",
-      "e": "?M97",
-      "d": "M97 isn't in the dictionary or this machine's file.",
-      "unk": true
-     },
-     {
-      "g": "P2000",
-      "e": "label:2000",
-      "d": "Jump to the line labeled N2000 and run it until M99"
-     }
-    ],
-    [
-     {
       "g": "N200",
       "e": "N200",
       "d": "Sequence number 200"
@@ -2835,6 +2830,30 @@
       "g": "M09",
       "e": "cool.off",
       "d": "Coolant off"
+     }
+    ],
+    [
+     {
+      "g": "N225",
+      "e": "N225",
+      "d": "Sequence number 225"
+     },
+     {
+      "g": "M97",
+      "e": "?M97",
+      "d": "M97 isn't in the dictionary or this machine's file.",
+      "unk": true
+     },
+     {
+      "g": "P2000",
+      "e": "label:2000",
+      "d": "Jump to the line labeled N2000 and run it until M99"
+     },
+     {
+      "g": "(NO N2000: THE CONTROL ALARMS HERE)",
+      "e": "",
+      "d": "Comment, kept as written",
+      "cm": true
      }
     ],
     [
@@ -3069,27 +3088,27 @@
     },
     {
      "li": 23,
-     "id": "foreign-code",
-     "sev": "error",
-     "msg": "M97 (local subprogram) is a Haas code. On Fanuc, call a separate O program with M98 P."
-    },
-    {
-     "li": 24,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "J1 has no decimal point, so the control reads it as J0.001 mm. Write J1. if you mean 1 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "W3 has no decimal point, so the control reads it as W0.003 mm. Write W3. if you mean 3 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "unknown-word",
      "sev": "info",
      "msg": "W3 isn't in the dictionary or this machine's file."
+    },
+    {
+     "li": 26,
+     "id": "foreign-code",
+     "sev": "error",
+     "msg": "M97 (local subprogram) is a Haas code. On Fanuc, call a separate O program with M98 P."
     },
     {
      "li": 27,
@@ -3691,24 +3710,6 @@
     ],
     [
      {
-      "g": "N195",
-      "e": "N195",
-      "d": "Sequence number 195"
-     },
-     {
-      "g": "M97",
-      "e": "?M97",
-      "d": "M97 isn't in the dictionary or this machine's file.",
-      "unk": true
-     },
-     {
-      "g": "P2000",
-      "e": "label:2000",
-      "d": "Jump to the line labeled N2000 and run it until M99"
-     }
-    ],
-    [
-     {
       "g": "N200",
       "e": "N200",
       "d": "Sequence number 200"
@@ -3803,6 +3804,30 @@
       "g": "M09",
       "e": "cool.off",
       "d": "Coolant off"
+     }
+    ],
+    [
+     {
+      "g": "N225",
+      "e": "N225",
+      "d": "Sequence number 225"
+     },
+     {
+      "g": "M97",
+      "e": "?M97",
+      "d": "M97 isn't in the dictionary or this machine's file.",
+      "unk": true
+     },
+     {
+      "g": "P2000",
+      "e": "label:2000",
+      "d": "Jump to the line labeled N2000 and run it until M99"
+     },
+     {
+      "g": "(NO N2000: THE CONTROL ALARMS HERE)",
+      "e": "",
+      "d": "Comment, kept as written",
+      "cm": true
      }
     ],
     [
@@ -4037,27 +4062,27 @@
     },
     {
      "li": 23,
-     "id": "foreign-code",
-     "sev": "error",
-     "msg": "M97 (local subprogram) is a Haas code. On Fanuc, call a separate O program with M98 P."
-    },
-    {
-     "li": 24,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "J1 has no decimal point, so the control reads it as J0.001 mm. Write J1. if you mean 1 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "missing-decimal",
      "sev": "warning",
      "msg": "W3 has no decimal point, so the control reads it as W0.003 mm. Write W3. if you mean 3 mm."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "unknown-word",
      "sev": "info",
      "msg": "W3 isn't in the dictionary or this machine's file."
+    },
+    {
+     "li": 26,
+     "id": "foreign-code",
+     "sev": "error",
+     "msg": "M97 (local subprogram) is a Haas code. On Fanuc, call a separate O program with M98 P."
     },
     {
      "li": 27,
@@ -4655,24 +4680,6 @@
     ],
     [
      {
-      "g": "N195",
-      "e": "N195",
-      "d": "Sequence number 195"
-     },
-     {
-      "g": "M97",
-      "e": "?M97",
-      "d": "M97 isn't in the dictionary or this machine's file.",
-      "unk": true
-     },
-     {
-      "g": "P2000",
-      "e": "label:2000",
-      "d": "Jump to the line labeled N2000 and run it until M99"
-     }
-    ],
-    [
-     {
       "g": "N200",
       "e": "N200",
       "d": "Sequence number 200"
@@ -4766,6 +4773,30 @@
       "g": "M09",
       "e": "cool.off",
       "d": "Coolant off"
+     }
+    ],
+    [
+     {
+      "g": "N225",
+      "e": "N225",
+      "d": "Sequence number 225"
+     },
+     {
+      "g": "M97",
+      "e": "?M97",
+      "d": "M97 isn't in the dictionary or this machine's file.",
+      "unk": true
+     },
+     {
+      "g": "P2000",
+      "e": "label:2000",
+      "d": "Jump to the line labeled N2000 and run it until M99"
+     },
+     {
+      "g": "(NO N2000: THE CONTROL ALARMS HERE)",
+      "e": "",
+      "d": "Comment, kept as written",
+      "cm": true
      }
     ],
     [
@@ -4978,25 +5009,25 @@
      "li": 23,
      "id": "foreign-code",
      "sev": "error",
-     "msg": "Okuma has no M97. Put the subprogram in its own O block and call it with CALL O_, ending it with RTS."
-    },
-    {
-     "li": 24,
-     "id": "foreign-code",
-     "sev": "error",
      "msg": "Okuma mills have no G65. Call a subprogram with CALL O_ and pass values as LA=, LB= and so on."
     },
     {
-     "li": 24,
+     "li": 23,
      "id": "unknown-word",
      "sev": "info",
      "msg": "W3 isn't in the dictionary or this machine's file."
     },
     {
-     "li": 25,
+     "li": 24,
      "id": "foreign-code",
      "sev": "warning",
      "msg": "On Okuma mills M98 is the horizontal-spindle oil-mist coolant mode, not a subprogram call. Call subprograms with CALL O_."
+    },
+    {
+     "li": 26,
+     "id": "foreign-code",
+     "sev": "error",
+     "msg": "Okuma has no M97. Put the subprogram in its own O block and call it with CALL O_, ending it with RTS."
     },
     {
      "li": 27,

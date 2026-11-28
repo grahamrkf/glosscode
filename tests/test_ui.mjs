@@ -80,6 +80,33 @@ eq([e.boxes[0].h, e.boxes[0].tool], [0.1, 0.0625], "a G47 box is J tall, with th
 A.use("gen.mill.haas", "words");
 eq(["(1/4 END MILL)", "(.0625 ENGRAVER)", "(10MM DRILL)", "(#2 CENTER DRILL)"].map(c => A.toolDiameter([c], "inch")?.toFixed(4) ?? null), ["0.2500", "0.0625", "0.3937", null], "tool diameters from comments");
 
+// #117: an Okuma sequence name is N and up to four letters or digits (OSP-U10L manual, section 2-3). G85 N80 runs the contour
+// at N80 just like G85 NA1, a missing one alarms, and names are read as characters (N0080 isn't N80).
+{
+  const lap = n => `N10 G50 S1800\nN20 G96 S500 M03\nN30 G00 X4.15 Z0.19\nN40 G85 ${n} D0.06 U0.01 W0.005 F0.011\nN50 G00 X20. Z20.\n${n==="NA1" ? "NA1" : "N80"} G82\nN90 G00 Z-0.03\nN100 G01 X3.9 F0.01\nN110 X0.2\nN120 G80\nN130 M30`;
+  A.run(lap("NA1"), "gen.lathe.okumau10l"); const named = A.interpret();
+  r = A.run(lap("N80"), "gen.lathe.okumau10l"); e = A.interpret();
+  eq([e.alarm, e.segs.length > 5, e.segs.length], [null, true, named.segs.length], "G85 N80 cuts the same as G85 NA1");
+  eq(r.problems.filter(p => p.sev==="error").map(p => p.id), [], "G85 N80 has no errors");
+  r = A.run(lap("N80").replace("G85 N80", "G85 N81"), "gen.lathe.okumau10l"); e = A.interpret();
+  eq([e.alarm?.lost, e.alarm?.li, r.problems.some(p => p.id==="missing-label" && p.li===3)], ["N81", 3, true], "G85 N81 with no N81 alarms");
+  r = A.run(lap("N80").replace("G85 N80", "G85 N0080"), "gen.lathe.okumau10l"); e = A.interpret();
+  eq(e.alarm?.lost, "N0080", "N0080 isn't N80 on an Okuma control");
+  r = A.run("N10 GOTO NEND\nN20 G00 X1.\nNEND M30", "gen.lathe.okumau10l"); e = A.interpret();
+  eq([e.alarm, e.steps.map(s => s.li)], [null, [0, 2]], "GOTO NEND jumps to the NEND line");
+  eq([["NA1", "G82"], ["NEND", "M30"], ["N80", "G82"], ["G00"]].map(t => A.hasNcol(t)), [true, true, true, false], "Okuma names sit in the N column");
+  r = A.run("N12345 G00 X1.\nNA1B G80\nM30", "gen.lathe.okumau10l");
+  eq(r.problems.filter(p => p.id==="seq-name-format").map(p => p.li), [0], "N12345 is too long for an Okuma name; NA1B is fine");
+  A.use("gen.lathe.haas", "words");
+  eq(A.hasNcol(["NA1", "G82"]), false, "a Haas has no named lines");
+  // Renumbering a selection fits it between its neighbours, and keeps the lines that are pointed to and Okuma names
+  A.run("N10 G85 N80\nG00 X1.\nN15 X2.\nNA1 G82\nN80 G82\nX3.\nN20 M30", "gen.lathe.okumau10l");
+  eq(A.renumberLines(1, 5).count, 3, "three lines renumbered");
+  eq(A.doc.map(t => t[0]), ["N10", "N13", "N16", "NA1", "N80", "N19", "N20"], "fitted between N10 and N20 by 3, N80 and NA1 kept");
+  A.run("N10 G00 X1.\nX2.\nX3.\nN11 X4.", "gen.mill.haas");
+  eq(A.renumberLines(1, 2).bad, true, "no room for two numbers between N10 and N11");
+}
+
 // Colours: none written as #rrggbb outside css/theme.css, and theme.css matches scripts/make-theme.mjs.
 {
   const T = await import("../scripts/make-theme.mjs");

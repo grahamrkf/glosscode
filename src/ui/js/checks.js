@@ -158,6 +158,11 @@ function checkGrammar(K, ln){
     const o = (t.match(/\[/g) || []).length, c = (t.match(/\]/g) || []).length;
     if (o!==c) emit(li, "unbalanced-brackets", { word:t, open:o, close:c });
   });
+  // Okuma sequence names: N and up to four letters or digits, starting with a letter when there are letters
+  if (isOkuma()){
+    const nw = all.find((w, i) => /^N[A-Z0-9]/.test(w) && (i===0 || /^\/\d?$/.test(all[0]) && i===1));
+    if (nw && !okumaSeq(nw)) emit(li, "seq-name-format", { word:nw, rule: nw.length > 5 ? "a name has up to four characters after N" : "a name with letters starts with a letter" });
+  }
   // N words after the first name lines to jump to (GOTO N90, G85 NA1)
   all.forEach((w, i) => {
     if (i > 0 && w[0]==="N" && !(SYNTAX==="fagor8060" && /^NR\d+$/.test(w)) && SYNTAX!=="fagor8055" && !own.includes("N") && labelMap[labelKey(w)]===undefined) {
