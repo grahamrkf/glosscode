@@ -18,9 +18,24 @@ jobs:
   check:
     name: Tag matches VERSION
     runs-on: ubuntu-24.04
+    outputs:
+      skip: ${{ steps.published.outputs.skip }}
     steps:
       - uses: actions/checkout@v6
+      # Publishing a draft made by hand (workflow_dispatch) creates its tag, and that tag push starts this workflow
+      # again: the release is already there, so there's nothing to build and no second draft to make.
+      - name: Already released?
+        id: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          skip=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
+            echo "$GITHUB_REF_NAME is already published: nothing to do"; skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - name: Compare
+        if: steps.published.outputs.skip != 'true'
         run: |
           version=$(tr -d ' \r\n' < VERSION)
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -35,6 +50,7 @@ jobs:
 
   build:
     needs: check
+    if: needs.check.outputs.skip != 'true'
     uses: ./.github/workflows/build.yml
 
   release:
