@@ -26,7 +26,8 @@ Object.assign(SimRun.prototype, {
   // (X as a diameter), leaving U and W on the contour, then follows the contour once at that allowance.
   // Finishing follows the contour. Both end back at the start point.
   lap(finish, name, w, li, T){
-    const S = {...this.p}, path = this.lapPath(name, S); if (!path) return;
+    const S = {...this.p}, path = this.lapPath(name, S);
+    if (!path){ this.alarm = this.noLine(name || "N?", li, "lap"); if (!name) this.alarm.text = "No N word names the contour's first line (G85 NA1), so the LAP cycle has nowhere to go. The control stops here."; return; }
     let at = S;
     const go = (b, rapid, kind) => { this.segs.push({ a:{...at}, b:{...b, y:0}, rapid, kind: rapid ? "rapid" : kind || "feed", li, tool:T }); at = b; };
     const follow = C => { go(C[0], true); C.slice(1).forEach(c => go(c, !!c.rapid, c.arc ? "arc" : "feed")); };

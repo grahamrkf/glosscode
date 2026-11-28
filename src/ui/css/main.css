@@ -305,6 +305,7 @@ select.wsel{font:13px var(--w-ui);border:1px solid var(--c-d1d1d1);border-radius
 .layout-text .cu-err{text-decoration:underline 2px var(--c-e07000);text-underline-offset:3px}
 .layout-text .ln.p-alarm .cu-err{text-decoration-color:var(--c-c42b1c)}
 .layout-text .cu-note{text-decoration:underline dotted 1.5px var(--c-4f7fc3);text-underline-offset:3px}
+.ninput{font:inherit;color:inherit;width:6.5ch;height:18px;border:0;outline:1px solid var(--c-0f6cbd);padding:0;margin:0;background:transparent;caret-color:var(--c-0f6cbd)}   /* the N column being edited */
 .lineinput{font:inherit;width:100%;height:18px;border:0;outline:none;padding:0;margin:0;background:transparent;color:var(--c-1b1b1b);caret-color:var(--c-0f6cbd)}
 /* ---------- Checks: problems panel, gutter marks, units ---------- */
 small.u{font-size:.62em;font-weight:500;margin-left:1px;opacity:.85;letter-spacing:-.04em}

@@ -28,9 +28,10 @@ function render(){
     PROBLEMS.sort((a, b) => a.li - b.li || SEV_RANK[b.sev] - SEV_RANK[a.sev]);
   }
   // The simulation's alarm (the machine would stop there) is an error too; the lines after it never run.
-  if (EXEC.alarm){
-    PROBLEMS.push({ li:EXEC.alarm.li, id:"machine-alarm", sev:"error", title:"Machine alarm", msg: EXEC.alarm.nest ? EXEC.alarm.text : "Alarm: " + EXEC.alarm.text,
-      why: EXEC.alarm.nest ? `Each call inside a subprogram is one level deeper. ${DIALECT.callDepth?.source ? "From " + DIALECT.callDepth.source + "." : ""}`
+  // (A jump to a missing line is already in the list from the checks, as "Jump to a label that isn't there".)
+  if (EXEC.alarm && !(EXEC.alarm.lost && PROBLEMS.some(p => p.li===EXEC.alarm.li && p.id==="missing-label"))){
+    PROBLEMS.push({ li:EXEC.alarm.li, id:"machine-alarm", sev:"error", title:"Machine alarm", msg: EXEC.alarm.nest || EXEC.alarm.lost ? EXEC.alarm.text : "Alarm: " + EXEC.alarm.text,
+      why: EXEC.alarm.why ? EXEC.alarm.why : EXEC.alarm.nest ? `Each call inside a subprogram is one level deeper. ${DIALECT.callDepth?.source ? "From " + DIALECT.callDepth.source + "." : ""}`
         : "The machine profile doesn't have this option, so the control stops the program on this line. Turn the option on in File › Machine profiles… if the machine has it." });
     PROBLEMS.sort((a, b) => a.li - b.li || SEV_RANK[b.sev] - SEV_RANK[a.sev]);
   }
@@ -179,7 +180,8 @@ function textParts(toks){
   return toks.map((t, i) => ({ t, i, sep: i===0 || (i===1 && /^\/\d?$/.test(toks[0])) || (t===";" && i===toks.length-1) ? "" : " " }));
 }
 const codeText = toks => textParts(toks).map(p => p.sep + p.t).join("");
-const hasNcol = toks => nOf(toks)!=null;
+// A line whose first word names it (N10, or an Okuma name like NA1) shows that word in the N column
+const hasNcol = toks => nOf(toks)!=null || (SYNTAX!=="klartext" && isSeqWord(toks?.[0]));
 function textGlossHTML(li){
   const toks = doc[li] || [], cells = view[li] || [], off = hasNcol(toks) ? 1 : 0, out = [];
   for (let i = off; i < toks.length; i++){
@@ -254,10 +256,58 @@ function startLineEdit(li, key, caret, sel){
   }, 120));
   lineInfo();
 }
+// A click in the N column edits the line's N number or name on its own: what's typed replaces it (empty removes it).
+// "80" becomes N80. Enter or a click elsewhere keeps it, Tab goes on to the line's code, Escape puts it back.
+function startNEdit(li){
+  if (simIdx!=null) stopSim(true);
+  selAnchor = null; curLine = li; render();
+  const ln = ed.querySelector(`.ln[data-key="m${li}"]`); if (!ln) return;
+  TOUCHED.add(ln); scrollToLn(ln);
+  const cell = ln.querySelector(".r.gc .tn"), toks = doc[li], old = hasNcol(toks) ? toks[0] : "";
+  cell.innerHTML = `<input class="ninput" id="n-input" aria-label="N number of line ${li+1}" autocomplete="off" spellcheck="false" maxlength="12">`;
+  const input = cell.querySelector("input"); input.value = old;
+  editing = { li, nEdit:true, input, cell, orig:toks, old };
+  input.focus({ preventScroll:true }); input.select();
+  setMsg(isOkuma() ? "Type the N number or name (up to 4 letters or digits, starting with a letter if it has letters: N80, NA1, NEND). Enter keeps it." : "Type the N number. Enter keeps it.");
+  input.addEventListener("input", () => { const a = input.selectionStart; input.value = input.value.toUpperCase().replace(/\s/g, ""); input.setSelectionRange(a, a); });
+  input.addEventListener("keydown", e => {
+    if (editing?.input!==input) return;
+    if (e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); editing = null; render(); ed.focus({preventScroll:true}); setMsg(""); return; }
+    if (e.key==="Enter" || e.key==="Tab"){ e.preventDefault(); e.stopPropagation();
+      if (!commitN()) return; render();
+      if (e.key==="Tab") startLineEdit(li, null, 0); else ed.focus({preventScroll:true}); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => {
+    if (editing && editing.input===input && document.activeElement!==input){ if (commitN()) render(); else { editing = null; render(); } }
+  }, 120));
+}
+// The N word as typed, checked for this control. Returns { w } (w null: no N word) or { bad: message }.
+function readNWord(v){
+  v = v.trim().toUpperCase(); if (!v) return { w:null };
+  if (SYNTAX==="klartext") return /^\d+$/.test(v) ? { w:String(parseInt(v)) } : { bad:"A Klartext block number is digits only." };
+  if (/^\d/.test(v)) v = "N" + v;
+  if (isOkuma()) return okumaSeq(v) ? { w:v } : { bad:`${v} isn't a sequence name: N, then up to four letters or digits, starting with a letter if it has letters (N80, NA1, NEND; not N1A).` };
+  if (SYNTAX==="fagor8060" && /^N\d+:$/.test(v)) return { w:v };
+  return /^N\d+$/.test(v) && parseInt(v.slice(1)) <= 99999 ? { w:v } : { bad:`${v} isn't an N number: N and up to five digits.` };
+}
+// Puts the N word typed in the N column on the line. False (with a message) when it isn't one the control reads.
+function commitN(){
+  const { li, input, orig, old } = editing, r = readNWord(input.value);
+  if (r.bad){ setMsg(r.bad, true); input.focus(); return false; }
+  editing = null;
+  if ((r.w || "")===old) return true;
+  pushUndo();
+  const rest = old ? orig.slice(1) : orig.slice();
+  doc[li] = r.w ? [r.w, ...rest] : rest; translateAll();
+  const key = r.w && (SYNTAX==="klartext" ? null : labelKey(r.w)), twin = key ? doc.findIndex((t, i) => i!==li && hasNcol(t) && labelKey(t[0])===key) : -1;
+  const refs = old && SYNTAX!=="klartext" && referencedLabels().has(labelKey(old)) && !doc.some(t => hasNcol(t) && labelKey(t[0])===labelKey(old));
+  setMsg(twin >= 0 ? `${r.w} is also line ${twin+1}: the control finds the first one.` : refs ? `Lines that pointed to ${old} now point nowhere: they're in Problems.` : r.w ? `Line ${li+1} is ${r.w}` : `Line ${li+1} has no N number now`, twin >= 0 || refs);
+  return true;
+}
 // The words typed on the line being edited, with its N number in front (a typed N number takes its place).
 function lineWords(text){
   const ws = tokenize(text), n = editing.n;
-  return n && nOf(ws)==null ? [n, ...ws] : ws;
+  return n && !hasNcol(ws) ? [n, ...ws] : ws;
 }
 // The meaning of the word the caret is in, in the info panel.
 function lineInfo(){
@@ -331,7 +381,7 @@ function onLineKey(e){
     const head = before===edit.text0 ? edit.orig : lineWords(before), restW = tokenize(after);
     clearTimeout(lineTimer); editing = null; doc[li] = edit.orig;
     pushUndo();
-    const nn = restW.length && nOf(restW)!=null ? { n:null } : nextN(li), lineB = nn.n!=null ? [nWord(nn.n), ...restW] : restW;
+    const nn = restW.length && hasNcol(restW) ? { n:null } : nextN(li), lineB = nn.n!=null ? [nWord(nn.n), ...restW] : restW;
     doc[li] = head; doc.splice(li+1, 0, lineB);
     expanded = new Set([...expanded].map(i => i > li ? i+1 : i));
     if (nn.msg) setMsg(nn.msg, nn.bad);

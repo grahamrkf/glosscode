@@ -27,6 +27,7 @@ ed.addEventListener("mousedown", e => {
   if (editing && !commit()) return;
   if (ln.classList.contains("ins")){ openBesideAt(+ln.dataset.li, ln.dataset.key); return; }   // read only: edit it in the pane
   editRoot = null;
+  if (e.target.closest(".r.gc .tn") && ln.dataset.key===`m${ln.dataset.li}`){ startNEdit(+ln.dataset.li); return; }   // the N column: edit the N number
   const li = +ln.dataset.li, toks = doc[li], len = codeText(hasNcol(toks) ? toks.slice(1) : toks).length;
   const at = caretAt(ln, e.clientX, len);
   if (lineDragCaret) lineDragCaret.at = at;
@@ -62,12 +63,20 @@ const nOf = toks => SYNTAX==="klartext" ? klBlock(toks) : toks && /^N\d+:?$/.tes
 // The word that numbers a line: N10, or a bare block number in Klartext. Klartext numbers its blocks 0, 1, 2 …
 const nWord = n => SYNTAX==="klartext" ? String(n) : "N" + n;
 const nStep = () => SYNTAX==="klartext" ? 1 : N_STEP;
-// Labels are "N1000" (Haas M97 P1000) or "O1200" (Okuma CALL O1200, a program block in the same file).
-function labels(){ const m = {}; doc.forEach((t, i) => { const n = nOf(t); if (n!=null && m["N"+n]===undefined) m["N"+n] = i; if (/^N[A-Z]/.test(t[0]||"") && m[t[0]]===undefined) m[t[0]] = i; if (/^O\d+$/.test(t[0]||"")) m["O"+parseInt(t[0].slice(1))] = i; const nm = t.find(w => /^\[\w+\]$/.test(w)); if (nm && m[nm]===undefined) m[nm] = i; if (/^%L /.test(t[0]||"") && m[t[0]]===undefined) m[t[0]] = i; const sb = SYNTAX==="fagor8055" && t.map(w => /^\(SUB ?(\d+)\)$/.exec(w)).find(Boolean); if (sb && m["SUB " + parseInt(sb[1])]===undefined) m["SUB " + parseInt(sb[1])] = i;
+// An Okuma sequence name (OSP-U10L programming manual, section 2-3): N, then up to four letters or digits; when it has
+// letters it starts with one (NA1, NEND and N80 are names, N1A isn't). Names are read as characters, so N0080 and N80
+// are different lines there. Other controls number lines with N and digits only.
+const okumaSeq = t => /^N(?:\d{1,4}|[A-Z][A-Z0-9]{0,3})$/.test(t || "");
+// The word at the top of a line that names it: N10 (N10: on a Fagor 8060), or an Okuma name like NA1. Not Klartext.
+const isSeqWord = t => /^N\d+:?$/.test(t || "") || (/^N[A-Z][A-Z0-9]*$/.test(t || "") && isOkuma());
+// The line's name, after a block delete "/" (Okuma allows one in front of the name)
+const seqOf = toks => toks && (isSeqWord(toks[0]) ? toks[0] : /^\/\d?$/.test(toks[0] || "") && isSeqWord(toks[1]) ? toks[1] : null);
+// Labels are "N1000" (Haas M97 P1000), "NA1" (Okuma G85 NA1) or "O1200" (Okuma CALL O1200, a program block in the same file).
+function labels(){ const m = {}; doc.forEach((t, i) => { const n = nOf(t); if (n!=null && SYNTAX==="klartext" && m["N"+n]===undefined) m["N"+n] = i; const sq = SYNTAX!=="klartext" && (seqOf(t) || (/^N[A-Z]/.test(t[0] || "") ? t[0] : null)); if (sq && m[labelKey(sq)]===undefined) m[labelKey(sq)] = i; if (/^O\d+$/.test(t[0]||"")) m["O"+parseInt(t[0].slice(1))] = i; const nm = t.find(w => /^\[\w+\]$/.test(w)); if (nm && m[nm]===undefined) m[nm] = i; if (/^%L /.test(t[0]||"") && m[t[0]]===undefined) m[t[0]] = i; const sb = SYNTAX==="fagor8055" && t.map(w => /^\(SUB ?(\d+)\)$/.exec(w)).find(Boolean); if (sb && m["SUB " + parseInt(sb[1])]===undefined) m["SUB " + parseInt(sb[1])] = i;
   const kl = SYNTAX==="klartext" && t.find(w => /^LBL (?!0$)/.test(w));
   if (kl && m[klLabel(kl.slice(4))]===undefined) m[klLabel(kl.slice(4))] = i; }); return m; }
-// "N90" or "NA1" as a key into labels()
-const labelKey = w => /^N\d+:?$/.test(w) ? "N" + parseInt(w.slice(1)) : w;
+// "N90" or "NA1" as a key into labels(). Okuma reads names as characters (N0080 isn't N80); elsewhere N0080 is N80.
+const labelKey = w => /^N\d+:?$/.test(w) && !isOkuma() ? "N" + parseInt(w.slice(1)) : w.replace(/:$/, "");
 function callTarget(toks){
   // Klartext: CALL LBL 5 runs the subprogram at LBL 5 (with REP it repeats a section instead: the simulation follows it)
   if (SYNTAX==="klartext"){
@@ -321,7 +330,8 @@ ed.addEventListener("contextmenu", e => {
     { label:`Cut ${what}`, sc:"Ctrl+X", fn:() => copyFromMenu(true) },
     { label:`Copy ${what}`, sc:"Ctrl+C", fn:() => copyFromMenu(false) },
     { label:n > 1 ? `Paste over ${what}` : "Paste below", sc:"Ctrl+V", fn:pasteFromMenu },
-    { label:`Duplicate ${what}`, sc:"Ctrl+D", fn:duplicateLines }, "-",
+    { label:`Duplicate ${what}`, sc:"Ctrl+D", fn:duplicateLines },
+    ...(SYNTAX!=="klartext" ? [{ label:`Renumber ${what}`, sc:"", fn:renumberSel }] : []), "-",
     { label:`Delete ${what}`, sc:"Ctrl+Shift+K", fn:deleteLine },
     { label:"Select all lines", sc:"Ctrl+A", fn:selectAllLines }];
   ctxEl = document.createElement("div"); ctxEl.className = "menu ctx";
@@ -351,6 +361,63 @@ function deleteLine(){
   expanded = new Set([...expanded].filter(i => i!==li).map(i => i > li ? i-1 : i));
   curLine = Math.min(li, doc.length-1); render(); setMsg(`Deleted "${gone}". Ctrl+Z undoes.`);
 }
+// The labels other lines point to (M97 P1000, CALL O1200, GOTO N90, G85 N80, IF [..] NEND, Fanuc GOTO 100): renumbering
+// keeps those lines' names, so the calls and jumps still find them.
+function referencedLabels(){
+  const out = new Set();
+  doc.forEach(t => {
+    const c = callTarget(t); if (c!=null) out.add(c);
+    t.forEach((w, k) => {
+      if (SYNTAX!=="fagor8055" && refN(t, k)) out.add(labelKey(w));
+      const g = /^(?:IF\s*\[.*\]\s*)?GOTO\s*(\d+)$/.exec(w); if (g) out.add("N" + parseInt(g[1]));
+      const n = /^IF\s*\[.*\]\s*(N[A-Z0-9]+)$/.exec(w); if (n) out.add(labelKey(n[1]));
+    });
+  });
+  return out;
+}
+// Where a line's N word is (after a block delete "/"), whether the line can take one, and its number when it's N and digits
+const nPos = t => /^\/\d?$/.test(t[0] || "") ? 1 : 0;
+const numberable = t => t.length && !/^[O%]/.test(t[0]) && !t.every(w => isComment(w) || !/^[A-Z#\/]/.test(w)) && !(t.length===1 && /^\/\d?$/.test(t[0]));
+const nNum = t => { const w = t[nPos(t)]; return /^N\d+$/.test(w || "") ? parseInt(w.slice(1)) : null; };
+// The largest N number the control takes (Okuma: four characters, OSP-U10L manual section 2-3)
+const maxN = () => isOkuma() ? 9999 : 99999;
+// Renumbers lines a to b in order, fitting them between the N numbers before and after: by N_STEP when there's room,
+// otherwise by the largest step that fits. Lines other lines point to and Okuma names (NA1) keep theirs. Lines with
+// no N number get one. Returns { count } or { bad:true, msg } (nothing changed).
+function renumberLines(a, b){
+  if (SYNTAX==="klartext") return { bad:true, msg:"Klartext blocks are numbered in order from 0. Use Program › Renumber." };
+  const keep = referencedLabels(), todo = [];
+  for (let i = a; i <= b; i++){
+    const t = doc[i]; if (!numberable(t)) continue;
+    const w = t[nPos(t)], named = isSeqWord(w);
+    if (named && (!/^N\d+$/.test(w) || keep.has(labelKey(w)))) continue;   // a name, or a line something points to
+    todo.push(i);
+  }
+  if (!todo.length) return { bad:true, msg:"Nothing to renumber: these lines are comments, or other lines point to them." };
+  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
+  let lo = 0, hi = maxN() + 1;
+  for (let i = a - 1; i >= 0; i--){ const n = nNum(doc[i]); if (n!=null){ lo = n; break; } }
+  for (let i = b + 1; i < doc.length; i++){ const n = nNum(doc[i]); if (n!=null && n > lo){ hi = n; break; } }
+  const k = todo.length, room = hi - lo - 1;
+  let step = lo + N_STEP*k < hi ? N_STEP : Math.floor(room / k);
+  // a step that skips the numbers already taken
+  const fit = st => { const out = []; let n = lo; for (let j = 0; j < k; j++){ n += st; while (used.has(labelKey("N" + n))) n++; if (n >= hi) return null; out.push(n); } return out; };
+  let ns = step >= 1 ? fit(step) : null;
+  while (!ns && step > 1) ns = fit(--step);
+  if (!ns) return { bad:true, msg:`No room for ${k} N numbers between ${lo ? "N" + lo : "the start"} and ${hi <= maxN() ? "N" + hi : "the end"}. Use Program › Renumber for the whole program.` };
+  pushUndo();
+  todo.forEach((i, j) => { const t = doc[i], p = nPos(t), w = "N" + ns[j]; if (isSeqWord(t[p])) t[p] = w; else t.splice(p, 0, w); });
+  return { count:k, step, from:ns[0], to:ns[k-1] };
+}
+// Right-click › Renumber lines: the selected lines (or the line clicked)
+function renumberSel(){
+  if (editing && !commit()) return;
+  const r = selRange() || [curLine, curLine], res = renumberLines(r[0], r[1]);
+  if (res.bad){ setMsg(res.msg, true); return; }
+  render(); setMsg(`Renumbered ${res.count} line${res.count===1 ? "" : "s"}, N${res.from} to N${res.to}${res.count > 1 ? " by " + res.step : ""}. Lines that calls and jumps point to kept their numbers.`);
+}
+// Program › Renumber: every line of the main program by N_STEP from N_STEP. Lines that other lines point to and
+// Okuma names (NA1) keep theirs.
 function renumber(){
   if (editing && !commit()) return;
   pushUndo();
@@ -358,16 +425,19 @@ function renumber(){
     let n = 0; doc.forEach(t => { if (!t.length) return; if (klBlock(t)!=null) t[0] = String(n); else t.unshift(String(n)); n++; });
     render(); setMsg(`Renumbered ${n} blocks from 0.`); return;
   }
-  const called = new Set(doc.map(callTarget).filter(n => n!=null));
+  const keep = referencedLabels(), taken = new Set();
+  doc.forEach(t => { const w = t[nPos(t)]; if (isSeqWord(w) && (!/^N\d+:?$/.test(w) || keep.has(labelKey(w)))) taken.add(labelKey(w)); });
   const end = mainEnd(); let n = N_STEP, count = 0;
   for (let i = 0; i <= end; i++){
     const t = doc[i];
-    if (!t.length || t[0].startsWith("O") || t.every(w => isComment(w) || !/^[A-Z#\/]/.test(w))) continue;   // comments and "%" lines get no N
-    const old = nOf(t); if (old!=null && called.has("N"+old)) continue;
-    const w = "N"+n; if (old!=null) t[0] = w; else t.unshift(w);
+    if (!numberable(t)) continue;   // comments and "%" lines get no N
+    const p = nPos(t), old = t[p];
+    if (isSeqWord(old) && (!/^N\d+:?$/.test(old) || keep.has(labelKey(old)))) continue;
+    while (taken.has(labelKey("N" + n))) n += N_STEP;
+    const w = "N" + n + (/:$/.test(old || "") ? ":" : ""); if (isSeqWord(old)) t[p] = w; else t.splice(p, 0, w);
     n += N_STEP; count++;
   }
-  render(); setMsg(`Renumbered ${count} lines by ${N_STEP}. Subprogram labels kept.`);
+  render(); setMsg(`Renumbered ${count} lines by ${N_STEP}. Lines that calls and jumps point to kept their numbers.`);
 }
 
 /* ---------- Editing ----------
@@ -375,6 +445,7 @@ function renumber(){
    it returns false when that can't be done, and { at, n } otherwise. */
 function commit(){
   if (!editing) return { at:0, n:0 };
+  if (editing.nEdit) return commitN() ? { at:0, n:0 } : false;
   return commitLine();
 }
 // ↑ ↓ move the current line; a folded run counts as one line.

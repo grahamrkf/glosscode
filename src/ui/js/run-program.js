@@ -121,7 +121,9 @@ class SimRun {
       steps.push({ li, v: this.lathe ? this.p.x/2 : this.p.z, s0, s1: segs.length, kind, stop, dips, turns: this.turns, ...(this.engZ!=null ? { engZ: this.engZ } : {}), calls: stack.map(r => r - 1), tail: this.tail, ...timelineValues(li, toks), ...(this.F!=null && lineState[li]?.F && !/^F[-+]?[\d.]+$/.test(lineState[li].F) ? { f:this.F } : {}) });
       if (this.alarm){ steps[steps.length-1].alarm = this.alarm.text; this.alarm.k = steps.length - 1; break; }   // the machine stops here
       if (isEnd(toks)) break;
-      const j = this.jumpFrom(toks, i); if (j!=null){ i = j; continue; }
+      this.lost = null; const j = this.jumpFrom(toks, i); if (j!=null){ i = j; continue; }
+      if (this.lost==null && /^N\d/.test(callTarget(toks) || "") && this.L[callTarget(toks)]===undefined) this.lost = callTarget(toks);   // M97 P1000 with no N1000
+      if (this.lost!=null){ this.alarm = this.noLine(this.lost, li, "jump"); steps[steps.length-1].alarm = this.alarm.text; this.alarm.k = steps.length - 1; break; }
       if (isReturn(toks) && stack.length){ i = stack.pop(); continue; }
       const tgt = callTarget(toks);
       if (tgt!=null && this.L[tgt]!==undefined){
@@ -142,6 +144,13 @@ class SimRun {
     return { segs, steps, vals: this.vals, ghosts: this.ghosts, boxes: this.boxes, wraps: this.wraps, alarm: this.alarm, notes: this.notes, vars: this.VUSE, tailUsed: steps.some(s => s.tail) };
   }
 
+  // A jump, call or LAP cycle to a line name that isn't in the program: the control can't find it and alarms.
+  noLine(n, li, what){
+    const doing = what==="lap" ? "the LAP cycle's contour" : what==="jump" ? "the jump" : "the call";
+    return { li, lost:n, code:"", label:"Line not found", at:this.xfPt({...this.p}), short:`${n} not found`,
+      text:`No line is named ${n}, so ${doing} has nowhere to go. The control stops here.`,
+      why:`The control searches the program for the line named ${n} and alarms when there isn't one.${isOkuma() ? " On an Okuma control names are read as characters: N0080 and N80 are different lines." : ""}` };
+  }
   // A call that goes deeper than the control allows (callLimit): subs subprogram levels and macros G65 levels,
   // counting this call. Returns the alarm, or null.
   tooDeep(subs, macros, li){
@@ -210,7 +219,7 @@ class SimRun {
   }
   // Where a line jumps to: GOTO N90 (Okuma), IF [..] N440 (Okuma), GOTO 100 and IF [..] GOTO 100 (Fanuc), WHILE/END loops.
   jumpFrom(toks, i){
-    const to = n => this.L[labelKey(n)] ?? null, toNum = e => { const v = this.calc(e); return v==null ? null : to("N" + Math.round(v)); };
+    const to = n => { const k = this.L[labelKey(n)]; if (k===undefined){ this.lost = n; return null; } return k; }, toNum = e => { const v = this.calc(e); return v==null ? null : to("N" + Math.round(v)); };
     for (let k = 0; k < toks.length; k++){
       const t = toks[k];
       const fj = this.fagorJump(t, to); if (fj!==undefined) return fj;   // Fagor $GOTO, $IF, (GOTO), (IF … GOTO)
@@ -269,7 +278,8 @@ class SimRun {
     const T = this.tool || "T?", has = c => toks.some(t => isCode(t, c));
     if (!this.lathe && this.millSetting(w, has, li, T, dips)) return;
     if (!this.lathe && DIALECT.engrave && has(DIALECT.engrave.code)){ this.engrave(w, toks, li, T, inc); return; }
-    if (this.okL && (has("G85") || has("G87"))){ this.lap(has("G87"), toks.find((t, k) => k > 0 && /^N[A-Z]/.test(t)), w, li, T); return; }
+    // The contour's first line is named by the N word after the line's own name: G85 NA1 or G85 N80
+    if (this.okL && (has("G85") || has("G87"))){ this.lap(has("G87"), toks.find((t, k) => refN(toks, k)), w, li, T); return; }
     // Fagor 8055: a pattern machines the active cycle at more points, G66 runs a pocket from its profile, G79 changes the cycle's words
     const cwc = !this.lathe && toks.map(t => /^G\d/.test(t) ? pad2(t) : null).find(k => k && DIALECT.codeWords?.[k]);
     if (cwc){ if (DIALECT.codeWords[cwc].needsCycle) this.pattern(cwc, w, toks, li, T, dips); else if (cwc==="G66") this.pocket(w, li, T, dips); return; }

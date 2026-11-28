@@ -44,7 +44,7 @@ for (const [name, key] of Object.entries({ fileName:"name", machineId:"machineId
 let style = "words", showMode = "both";
 let colorBy = "motion", future = "grey";
 let view = [], lineState = [], editing = null;
-let autoN = true, selAnchor = null;   // selAnchor: the other end of a selection of whole lines
+let autoN = false, selAnchor = null;   // selAnchor: the other end of a selection of whole lines
 const N_STEP = 10;
 let findQ = "";
 let simIdx = null, simTimer = null;

@@ -9,6 +9,14 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 - The website has a landing page at /glosscode, the web app at /glosscode/app, the demo with sample programs at /glosscode/try (it used to be at /glosscode; old links go there), and download links with install instructions at /glosscode/download.
 - Each release has `GlossCode-<version>-web.zip`, the web app for running on your own web server.
 
+### Line numbers
+- Okuma `G85 N80` and `G87 N80` now run the LAP contour that starts at `N80`. Before, only a name with a letter (`G85 NA1`) worked, and a number drew nothing without saying so (#117).
+- A jump, call or LAP cycle to a line that isn't in the program (`G85 N81`, `GOTO N90`, `M97 P2000`) stops the simulation with an alarm on that line, as the control does, and shows in Problems.
+- Okuma sequence names follow the OSP-U10L programming manual (section 2-3): N, then up to four letters or digits, starting with a letter if it has letters. `NA1` and `NEND` sit in the N column like `N80`, names are read as characters (`N0080` isn't `N80`), and a name the control can't read (`N12345`) is an error.
+- Click a line's N number to change it: what you type replaces it (`80` becomes `N80`, empty removes it). Tab goes on to the line's code.
+- Right-click › Renumber lines renumbers the selected lines to fit between the N numbers before and after them. Program › Renumber and Renumber lines leave alone the lines that calls and jumps point to (`G85 N80`, `GOTO N90`, `M97 P1000`) and Okuma names.
+- Program › Auto sequence numbers is off when GlossCode starts.
+
 ## [0.5.0] - 2026-11-12
 
 ### Appearance
