@@ -4,6 +4,10 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+### Z timeline
+- A plunge or retract is drawn at the middle of its line's column, with the move before stretched to it. The flat part after a plunge or retract takes the look of the next move, so a retract then a rapid to the next start reads as a rapid all the way, not half feed and half rapid.
+- When passes follow the same XY path at stepped-down Z, each pass shows the other passes as grey dotted lines, so the step-downs can be compared. Moves match when they go between the same X Y points (to 0.0001); a pass must repeat at least twice and change depth.
+
 ## [0.6.0] - 2026-11-28
 
 ### Web app and website

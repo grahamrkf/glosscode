@@ -55,6 +55,16 @@ A.run("G20 G90\nT1 M06\nG00 X0 Y0 Z1.\nG81 Z-0.66 R0.1 L0 F26.\nG70 I0.5 J90. L2
 let e = A.interpret();
 eq(e.segs.filter(s => s.hole).map(s => [Math.round(s.a.x*1e4)/1e4 + 0, Math.round(s.a.y*1e4)/1e4 + 0]), [[0, 0.5], [0, -0.5], [0, 1], [0, -1]], "the second G70 is about the first one's center");
 
+// The Z timeline greys in the other passes of a slot cut in step-downs: the passes repeat every 4 steps (plunge, cut,
+// retract, rapid back), from the first plunge to the last retract; the approach before and the moves after aren't in it.
+A.run("G20 G90\nT1 M06\nG00 X0 Y0 Z1.\nZ0.1\nG01 Z-0.1 F10.\nX2. F20.\nZ0.1\nG00 X0\nG01 Z-0.2 F10.\nX2. F20.\nZ0.1\nG00 X0\nG01 Z-0.3 F10.\nX2. F20.\nZ0.1\nG00 X5.\nM30", "gen.mill.haas");
+e = A.interpret();
+eq(A.tlRepeats(e.steps, e.segs).map(r => r ? `${r.L}:${r.a}-${r.b}` : ""), ["", "", "", "", ...Array(11).fill("4:4-15"), "", ""], "step-down passes over one path");
+// The same path at the same depth (a spring pass) isn't greyed in.
+A.run("G20 G90\nG00 X0 Y0 Z0.1\nG01 Z-0.1 F10.\nX2.\nG00 Z0.1\nX0\nG01 Z-0.1\nX2.\nG00 Z0.1\nX0\nM30", "gen.mill.haas");
+e = A.interpret();
+eq(A.tlRepeats(e.steps, e.segs).some(r => r), false, "passes at one depth");
+
 // Move times: feed per minute, a dwell (P without a decimal is milliseconds on Haas), rapids at 1000 in/min.
 A.run("G20 G90 G94\nS1000 M03\nG00 X0 Y0 Z1.\nG01 Z0 F10.\nG01 X10. F20.\nG04 P2000\nG00 Z1.\nM30", "gen.mill.haas");
 e = A.interpret();

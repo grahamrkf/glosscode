@@ -63,6 +63,8 @@ What GlossCode does now, and what may come later.
 - [x] Timeline value picker: Z (X radius on a lathe), feed rate or spindle speed; on plasma, feed rate or Z with a torch-on band and process change marks
 - [x] Mill Z timeline symbols: moves down on the left of a line's column and up on the right; drill, dwell, peck (G83 loops, G73 ticks), tap, bore (G85, G86, G76, G89), ramp, helix (a loop per circuit), G04, M00 (filled square), M01 (empty square), tool change, Z home, M05, program end, and hatched block delete lines; hover a symbol for its name
 - [x] A red dot on the timeline where the tool is, following each move while the simulation runs
+- [x] Plunges and retracts on the Z timeline are drawn up or down the middle of their line's column; the flat stretch on either side carries on the move before and takes the look of the move after (a retract then a rapid reads as a rapid)
+- [x] Passes over the same XY path at stepped-down Z (a slot or pocket in step-downs) show the other passes as grey dotted lines in each pass's columns
 - [x] ,C chamfer and ,R corner radius on G01 moves: drawn in the toolpath, with the lines out to the sharp corner grey and dashed
 - [x] Haas G47 engraving in the toolpath and timeline: one grey rectangle per line of text (J tall, turned by I, open on the right since letter widths aren't known), with the tool as a line sweeping along it
 - [x] Haas G70/G71/G72 bolt hole patterns drilled with the active cycle, G68 rotation and G101 mirror followed, and a small circle at every drilled hole
