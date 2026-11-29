@@ -1,6 +1,7 @@
-// Writes the Windows file-type icons in assets/file-icons/: one .ico per file type that GlossCode can be set to
-// open, plus cnc.ico for any other extension. GlossCode.exe carries them as resources (src/app/glosscode.rc.in)
-// and the installer points each file type at its own (packaging/windows/glosscode.iss).
+// Writes the file-type icons in assets/file-icons/: one .ico per file type that GlossCode can be set to open, plus
+// cnc.ico for any other extension, and the same icons as PNGs for Linux. GlossCode.exe carries the .ico files as
+// resources (src/app/glosscode.rc.in) and the installer points each file type at its own
+// (packaging/windows/glosscode.iss). On Linux, packaging/linux/glosscode-mime.xml names the file types and their icons.
 //
 // Each icon is a page with a folded corner. Thin amber gloss lines sit above thick navy code lines, the way the
 // editor shows a program, and a tag at the bottom holds the extension in the colour of its control family. The
@@ -37,8 +38,11 @@ export const ICONS = [
   ["h", "H", "heidenhain"],
   ["cnc", "CNC", "other"],
 ];
-// Sizes Windows asks for at 100-250 % display scaling.
-const SIZES = [16, 20, 24, 32, 40, 48, 64, 256];
+// Sizes Windows asks for at 100-250 % display scaling go in each .ico; the hicolor icon theme sizes are written as
+// PNGs for Linux (png/<name>-<size>.png, installed as mimetypes/glosscode-<name>.png; see CMakeLists.txt).
+const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256];
+const PNG_SIZES = [16, 24, 32, 48, 64, 128, 256];
+const SIZES = [...new Set([...ICO_SIZES, ...PNG_SIZES])].sort((a, b) => a - b);
 
 let uid = 0;
 function logo(x, y, w) { // the small 5-stripe logo (assets/logo/glosscode-small.svg), w units wide
@@ -106,12 +110,12 @@ for (const [name, text, fam] of ICONS) for (const s of SIZES)
   html += `<svg id="${name}-${s}" width="${s}" height="${s}" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">${icon(s, text, fam)}</svg>`;
 await page.setContent(html);
 await page.evaluate(() => document.fonts.ready);
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(path.join(OUT, "png"), { recursive: true });
 for (const [name] of ICONS) {
-  const pngs = [];
-  for (const s of SIZES) pngs.push([s, await page.locator(`#${name}-${s}`).screenshot({ omitBackground: true })]);
-  fs.writeFileSync(path.join(OUT, name + ".ico"), ico(pngs));
-  fs.writeFileSync(path.join(OUT, name + "-256.png"), pngs[pngs.length - 1][1]);
+  const png = {};
+  for (const s of SIZES) png[s] = await page.locator(`#${name}-${s}`).screenshot({ omitBackground: true });
+  fs.writeFileSync(path.join(OUT, name + ".ico"), ico(ICO_SIZES.map(s => [s, png[s]])));
+  for (const s of PNG_SIZES) fs.writeFileSync(path.join(OUT, "png", `${name}-${s}.png`), png[s]);
 }
 await browser.close();
 console.log(`Wrote ${ICONS.length} icons to ${path.relative(ROOT, OUT)}`);

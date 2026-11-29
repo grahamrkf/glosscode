@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- File types GlossCode opens, so Linux file managers show the GlossCode file-type icons
+     (assets/file-icons, installed as icons/hicolor/<size>/mimetypes/glosscode-<name>.png).
+     glosscode.desktop lists the same types. Installed to /usr/share/mime/packages/.
+
+     The shared MIME database also gives .nc to netCDF data and .ngc to Neo Geo Pocket Color ROMs.
+     A weight of 60 (default 50) makes the G-code type win on the file name, so a CNC program never
+     shows up as one of those. .h is left out on purpose:
+     it's a C header file far more often than a Heidenhain program. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-glosscode-nc">
+    <comment>G-code program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-nc"/>
+    <glob pattern="*.nc" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-tap">
+    <comment>G-code program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-tap"/>
+    <glob pattern="*.tap" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-ngc">
+    <comment>LinuxCNC G-code program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-ngc"/>
+    <glob pattern="*.ngc" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-eia">
+    <comment>Mazak EIA program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-eia"/>
+    <glob pattern="*.eia" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-cnc">
+    <comment>CNC program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-cnc"/>
+    <glob pattern="*.cnc" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-min">
+    <comment>Okuma main program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-min"/>
+    <glob pattern="*.min" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-ssb">
+    <comment>Okuma subprogram</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-ssb"/>
+    <glob pattern="*.ssb" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-sdf">
+    <comment>Okuma schedule program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-sdf"/>
+    <glob pattern="*.sdf" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-mpf">
+    <comment>Siemens main program</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-mpf"/>
+    <glob pattern="*.mpf" weight="60"/>
+  </mime-type>
+  <mime-type type="text/x-glosscode-spf">
+    <comment>Siemens subprogram</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="glosscode-spf"/>
+    <glob pattern="*.spf" weight="60"/>
+  </mime-type>
+</mime-info>

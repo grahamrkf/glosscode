@@ -29,6 +29,8 @@ contents:
   - src: stage/usr/share/icons/hicolor/
     dst: /usr/share/icons/hicolor/
     type: tree
+  - src: stage/usr/share/mime/packages/glosscode.xml
+    dst: /usr/share/mime/packages/glosscode.xml
   - src: stage/usr/share/doc/glosscode/
     dst: /usr/share/doc/glosscode/
     type: tree
@@ -36,9 +38,10 @@ contents:
   - src: copyright
     dst: /usr/share/doc/glosscode/copyright
 
-# Refreshes the icon cache and the menu entry once everything is unpacked (see the script).
+# Refresh the icon cache, the file types and the menu entry once everything is unpacked or removed (see the scripts).
 scripts:
   postinstall: postinstall.sh
+  postremove: postremove.sh
 
 overrides:
   deb:

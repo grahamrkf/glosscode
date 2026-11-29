@@ -180,5 +180,13 @@ if(NOT WIN32)
                 DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME glosscode.png)
     endforeach()
     install(FILES assets/logo/glosscode.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    # File types (packaging/linux/glosscode-mime.xml) and their icons (assets/file-icons; .h is Windows only).
+    install(FILES packaging/linux/glosscode-mime.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages RENAME glosscode.xml)
+    foreach(name nc tap ngc eia cnc min ssb sdf mpf spf)
+        foreach(size 16 24 32 48 64 128 256)
+            install(FILES assets/file-icons/png/${name}-${size}.png
+                    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/mimetypes RENAME glosscode-${name}.png)
+        endforeach()
+    endforeach()
     install(FILES LICENSE THIRD_PARTY_NOTICES.md CHANGELOG.md README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/glosscode)
 endif()
