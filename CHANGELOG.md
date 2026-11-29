@@ -4,6 +4,8 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
 ### Z timeline
 - A plunge or retract is drawn at the middle of its line's column, with the move before stretched to it. The flat part after a plunge or retract takes the look of the next move, so a retract then a rapid to the next start reads as a rapid all the way, not half feed and half rapid.
 - The red dot stops at the end of a plunge or retract, in the middle of the line's column, and moves right with the next line.
