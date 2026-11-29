@@ -403,6 +403,8 @@ function tlDot(steps, idx, sim, X, Y, mode, lathe, CLIP, vals, ends){
       if (!down && !up && seg.kind!=="cyc") y = Y(Math.min(dips[h].top, CLIP));
     } else x = x0 + SLOT*k/n;
     if (k===n) x = x0 + SLOT - 2;   // the line is done: at its end, still in its column
+    // A plunge or retract is drawn down the middle of its column: the dot stays there and moves on with the next line
+    if (pos && !dips.length && tlAxisOnly(s, lathe)) x = x0 + SLOT/2;
   }
   return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="var(--c-d13438)" stroke="var(--c-ffffff)" stroke-width="1.2"><title>Where the tool is</title></circle>`;
 }
