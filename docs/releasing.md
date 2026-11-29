@@ -60,7 +60,7 @@ The UI, data, icons, the packaging plan, the core and the program exist. Before 
 | – | **Webview shell**: window, bindings between the UI and the core, embedded UI and data | Done for Open, Save, Save As and About; plus the home page, recent files and default machines (`settings.json`) |
 | ✓ | **Build script** (CMake) for MinGW-w64 on Windows and gcc on Linux, with webview and nativefiledialog-extended added as pinned dependencies | Done, with CI on Windows and Linux ([building.md](building.md)) |
 | ✓ | **Windows resource file**: icon, version info shown in the file's Properties | Done (`src/app/glosscode.rc.in`) |
-| ✓ | **Windows installer script** (Inno Setup): per-user install, Start menu entry, uninstaller, optional `.nc` file association | Done (`packaging/windows/glosscode.iss`, `scripts/package-windows.ps1`) |
+| ✓ | **Windows installer script** (Inno Setup): per-user install, Start menu entry, uninstaller, optional file type associations with their own icons | Done (`packaging/windows/glosscode.iss`, `scripts/package-windows.ps1`) |
 | ✓ | **Linux packages**: `.desktop` file and icon, `.deb` and `.rpm` (nFPM builds both from one file) | Done (`packaging/linux/`, `scripts/package-linux.sh`) |
 | ✓ | **Release workflow** (GitHub Actions): on a `v*` tag, build on Windows and Linux, package, write `SHA256SUMS.txt`, and create a draft release | Done (`.github/workflows/release.yml`) |
 | ✓ | **Third-party notices** for webview (MIT) and nativefiledialog-extended (zlib), shipped with every release | In every package and archive |
