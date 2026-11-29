@@ -8,6 +8,6 @@ Icon=glosscode
 Terminal=false
 Categories=Development;Engineering;
 Keywords=G-code;CNC;NC;Haas;Fanuc;Okuma;mill;lathe;
-MimeType=text/x.gcode;text/plain;
+MimeType=text/x-glosscode-nc;text/x-glosscode-tap;text/x-glosscode-ngc;text/x-glosscode-eia;text/x-glosscode-cnc;text/x-glosscode-min;text/x-glosscode-ssb;text/x-glosscode-sdf;text/x-glosscode-mpf;text/x-glosscode-spf;text/x.gcode;text/plain;
 StartupWMClass=glosscode
 StartupNotify=true

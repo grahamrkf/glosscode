@@ -9,6 +9,7 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 ### Windows
 - File types opened with GlossCode get their own icons instead of the program's icon: a page with gloss and code lines and a tag with the extension, coloured by control family (navy for .nc, .tap, .ngc and .eia, orange for Okuma .min, .ssb and .sdf, teal for Siemens .mpf and .spf, purple for Heidenhain .h). Any other extension opened with GlossCode gets a grey CNC icon.
 - The installer has one optional "Open with" checkbox per file type (.nc, .tap, .ngc, .eia, .cnc, .gcode, .min, .ssb, .sdf, .mpf, .spf, .h). None of them is ticked by default, and none takes over the default program; pick GlossCode as the default in Windows to see the icon.
+- On Linux, the .deb and .rpm add the same file types (.nc, .tap, .ngc, .eia, .cnc, .min, .ssb, .sdf, .mpf, .spf) to the system's list of file types, with these icons, so file managers show them whatever program opens the files, and GlossCode is offered for them. .h stays a C header file on Linux. The web app is the same as in 0.7.0.
 
 ## [0.7.0] - 2026-11-29
 

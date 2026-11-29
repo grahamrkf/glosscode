@@ -13,6 +13,10 @@ f=/usr/share/applications/glosscode.desktop
 if [ -f "$f" ]; then
     cp -p "$f" "$f.new" && mv -f "$f.new" "$f" || rm -f "$f.new"
 fi
+# The file types in /usr/share/mime/packages/glosscode.xml, so file managers show the file-type icons.
+if command -v update-mime-database >/dev/null 2>&1; then
+    update-mime-database /usr/share/mime || true
+fi
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q /usr/share/applications || true
 fi
