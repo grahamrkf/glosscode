@@ -4,6 +4,8 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-29
+
 ### Windows
 - File types opened with GlossCode get their own icons instead of the program's icon: a page with gloss and code lines and a tag with the extension, coloured by control family (navy for .nc, .tap, .ngc and .eia, orange for Okuma .min, .ssb and .sdf, teal for Siemens .mpf and .spf, purple for Heidenhain .h). Any other extension opened with GlossCode gets a grey CNC icon.
 - The installer has one optional "Open with" checkbox per file type (.nc, .tap, .ngc, .eia, .cnc, .gcode, .min, .ssb, .sdf, .mpf, .spf, .h). None of them is ticked by default, and none takes over the default program; pick GlossCode as the default in Windows to see the icon.
