@@ -5,6 +5,21 @@
 // IDI_APPLICATION (32512): the webview library loads this id for the window icon.
 32512 ICON "@GC_ICON@"
 
+// File type icons (assets/file-icons, made by scripts/make-file-icons.mjs). The installer refers to them by id as
+// GlossCode.exe,-<id> (packaging/windows/glosscode.iss), so never renumber them. They must stay above 32512: Explorer
+// shows the lowest-numbered icon as the program's own icon.
+40001 ICON "@GC_FILE_ICONS@/nc.ico"
+40002 ICON "@GC_FILE_ICONS@/tap.ico"
+40003 ICON "@GC_FILE_ICONS@/ngc.ico"
+40004 ICON "@GC_FILE_ICONS@/eia.ico"
+40005 ICON "@GC_FILE_ICONS@/min.ico"
+40006 ICON "@GC_FILE_ICONS@/ssb.ico"
+40007 ICON "@GC_FILE_ICONS@/sdf.ico"
+40008 ICON "@GC_FILE_ICONS@/mpf.ico"
+40009 ICON "@GC_FILE_ICONS@/spf.ico"
+40010 ICON "@GC_FILE_ICONS@/h.ico"
+40011 ICON "@GC_FILE_ICONS@/cnc.ico"
+
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     @GC_VERSION_MAJOR@,@GC_VERSION_MINOR@,@GC_VERSION_PATCH@,0
 PRODUCTVERSION  @GC_VERSION_MAJOR@,@GC_VERSION_MINOR@,@GC_VERSION_PATCH@,0

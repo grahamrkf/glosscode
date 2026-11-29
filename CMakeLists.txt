@@ -128,6 +128,7 @@ add_custom_command(
 set(GC_APP_SOURCES src/app/main.c "${CMAKE_CURRENT_BINARY_DIR}/resources.c")
 if(WIN32)
     set(GC_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/logo/glosscode.ico")
+    set(GC_FILE_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/assets/file-icons")
     set(GC_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/src/app/glosscode.manifest")
     configure_file(src/app/glosscode.rc.in "${CMAKE_CURRENT_BINARY_DIR}/glosscode.rc" @ONLY)
     enable_language(RC)
