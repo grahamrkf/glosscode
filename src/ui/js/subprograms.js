@@ -81,7 +81,13 @@ window.drawSubPane = keepScroll => {
     body.innerHTML = (window.libRows(top.lib) || []).map(r => window.libRowHTML(r, top.lib)).join("");
   } else {
     const [s, e] = subRange(top.label);
-    $("sp-note").textContent = `Lines ${s + 1} to ${e + 1}. Edits here change the program.`;
+    // View › Run line count: the count for the call the pane was opened from (the trail's calls, outermost first)
+    const runNo = {}, tr = subPane.map(x => x.from);
+    if (runNums) EXEC.steps.forEach((st, k) => { const c = st.calls || [];
+      if (runNo[st.li]==null && c.length===tr.length && c.every((v, i) => v===tr[i])) runNo[st.li] = k + 1; });
+    const runs = Object.values(runNo), callName = c => { const w = doc[c]?.[nPos(doc[c])]; return isSeqWord(w) ? w : "line " + (c + 1); };
+    $("sp-note").textContent = `Lines ${s + 1} to ${e + 1}. Edits here change the program.`
+      + (runNums && runs.length ? ` Run line count for the call on ${callName(tr.at(-1))} (${Math.min(...runs)} to ${Math.max(...runs)}).` : "");
     let h = "";
     for (let li = s; li <= e; li++){
       const tgt = callTarget(doc[li]), lp = PBYLINE[li], worst = lp ? lp.reduce((a, p) => SEV_RANK[p.sev] > SEV_RANK[a] ? p.sev : a, "info") : null;
@@ -89,7 +95,7 @@ window.drawSubPane = keepScroll => {
         : window.libFor?.(doc[li]) ? `<button class="xp go" data-deeper="${li}" title="Open the library subprogram here, one level down">▸ O${window.libFor(doc[li]).program}</button>` : "";
       const kind = lineKind(li), pmark = lp ? `<span class="pm ${worst}" title="${esc(lp.map(p => p.msg).join("\n"))}">${SEV_ICON[worst]}</span>` : "";
       const c = `ln${worst ? " p-" + worst : ""}${li===curLine ? " cur" : ""}${kind ? " k-" + kind : ""}`;
-      h += textRowHTML({ li, key:"m" + li, c, pmark, eob:"", xp, num:li + 1 });
+      h += textRowHTML({ li, key:"m" + li, c, pmark, eob:"", xp, num:(runNums ? `<span class="rn">${runNo[li] ?? ""}</span>` : "") + (fileNums ? li + 1 : "") });
     }
     body.innerHTML = h;
   }
@@ -113,7 +119,7 @@ body.addEventListener("mousedown", e => {
   const ln = e.target.closest(".ln[data-li]:not(.lib)"); if (!ln || e.target.tagName==="INPUT") return;
   e.preventDefault();
   if (editing && !commit()) return;
-  const li = +ln.dataset.li, toks = doc[li], len = codeText(hasNcol(toks) ? toks.slice(1) : toks).length;
+  const li = +ln.dataset.li, toks = doc[li], len = codeText(toks.slice(nCols(toks))).length;
   editRoot = body;
   startLineEdit(li, "m" + li, caretAt(ln, e.clientX, len));
 });

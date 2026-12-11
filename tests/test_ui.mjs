@@ -55,16 +55,6 @@ A.run("G20 G90\nT1 M06\nG00 X0 Y0 Z1.\nG81 Z-0.66 R0.1 L0 F26.\nG70 I0.5 J90. L2
 let e = A.interpret();
 eq(e.segs.filter(s => s.hole).map(s => [Math.round(s.a.x*1e4)/1e4 + 0, Math.round(s.a.y*1e4)/1e4 + 0]), [[0, 0.5], [0, -0.5], [0, 1], [0, -1]], "the second G70 is about the first one's center");
 
-// The Z timeline greys in the other passes of a slot cut in step-downs: the passes repeat every 4 steps (plunge, cut,
-// retract, rapid back), from the first plunge to the last retract; the approach before and the moves after aren't in it.
-A.run("G20 G90\nT1 M06\nG00 X0 Y0 Z1.\nZ0.1\nG01 Z-0.1 F10.\nX2. F20.\nZ0.1\nG00 X0\nG01 Z-0.2 F10.\nX2. F20.\nZ0.1\nG00 X0\nG01 Z-0.3 F10.\nX2. F20.\nZ0.1\nG00 X5.\nM30", "gen.mill.haas");
-e = A.interpret();
-eq(A.tlRepeats(e.steps, e.segs).map(r => r ? `${r.L}:${r.a}-${r.b}` : ""), ["", "", "", "", ...Array(11).fill("4:4-15"), "", ""], "step-down passes over one path");
-// The same path at the same depth (a spring pass) isn't greyed in.
-A.run("G20 G90\nG00 X0 Y0 Z0.1\nG01 Z-0.1 F10.\nX2.\nG00 Z0.1\nX0\nG01 Z-0.1\nX2.\nG00 Z0.1\nX0\nM30", "gen.mill.haas");
-e = A.interpret();
-eq(A.tlRepeats(e.steps, e.segs).some(r => r), false, "passes at one depth");
-
 // Move times: feed per minute, a dwell (P without a decimal is milliseconds on Haas), rapids at 1000 in/min.
 A.run("G20 G90 G94\nS1000 M03\nG00 X0 Y0 Z1.\nG01 Z0 F10.\nG01 X10. F20.\nG04 P2000\nG00 Z1.\nM30", "gen.mill.haas");
 e = A.interpret();
@@ -115,6 +105,43 @@ eq(["(1/4 END MILL)", "(.0625 ENGRAVER)", "(10MM DRILL)", "(#2 CENTER DRILL)"].m
   eq(A.doc.map(t => t[0]), ["N10", "N13", "N16", "NA1", "N80", "N19", "N20"], "fitted between N10 and N20 by 3, N80 and NA1 kept");
   A.run("N10 G00 X1.\nX2.\nX3.\nN11 X4.", "gen.mill.haas");
   eq(A.renumberLines(1, 2).bad, true, "no room for two numbers between N10 and N11");
+}
+
+// A block delete in front of the N number goes in the N column with it
+A.run("/N50 M00\n/2N60 M01\n/ G00 X1.\nN70 X2.", "gen.mill.haas");
+eq(A.doc.map(t => A.nCols(t)), [2, 2, 0, 1], "/N50 and /2N60 sit in the N column; / with no N stays in the code");
+
+// The Renumber dialog's plan (js/renumber.js)
+{
+  const prog = "O1001\nN10 G20 G90\nN20 T1 M06\nN30 G00 X0. Y0.\n#100=1.\n(ROUGH)\nN40 M97 P1000\nN50 T2 M06\nN60 G81 X1. Z-0.1 R0.1 F5.\nN70 M30\nN1000 G01 X1. F20.\nN1010 Y1.\nN1020 M99";
+  const base = { kind:"prog", mode:"start", start:10, inc:10, skip:true, number:"every", zeros:0, toolJump:0, calls:true, jumps:false, add:true, subs:{} };
+  A.run(prog, "gen.mill.haas");
+  let p = A.planRenumber({ ...base, toolJump:100 });
+  eq(p.doc.map(t => t[0]).slice(1, 10), ["N10", "N100", "N110", "#100=1.", "(ROUGH)", "N120", "N200", "N210", "N220"], "a jump to the next 100 at each tool change; variable and comment lines skipped");
+  eq([p.warn, p.bad], [[], null], "no overlaps");
+  p = A.planRenumber({ ...base, subs:{ N1000:{ start:500, inc:5 } } });
+  eq([p.doc[10][0], p.doc[11][0], p.doc[6].join(" ")], ["N500", "N505", "N40 M97 P500"], "the subprogram moves to N500 and the call follows it");
+  p = A.planRenumber({ ...base, start:1000 });
+  eq([p.bad, p.warn.length, p.dups.has(10)], [null, 1, true], "a main program that runs into the subprogram's numbers is a warning");
+  p = A.planRenumber({ ...base, number:"tools", start:1, inc:1 });
+  eq(p.doc.slice(1, 10).map(t => t[0]), ["G20", "N1", "G00", "#100=1.", "(ROUGH)", "M97", "N2", "G81", "M30"], "only tool changes numbered; the others lose theirs");
+  p = A.planRenumber({ ...base, number:"none" });
+  eq([p.doc[2][0], p.doc[10][0]], ["T1", "N1000"], "remove all keeps the subprogram's label");
+  p = A.planRenumber({ ...base, zeros:4 });
+  eq(p.doc[1][0], "N0010", "leading zeros");
+  p = A.planRenumber({ ...base, start:99990 });
+  eq(!!p.bad, true, "past N99999 can't be done");
+  p = A.planRenumber({ ...base, mode:"fit" });
+  eq([p.bad, p.doc[9][0]], [null, "N70"], "fit stays under the subprogram");
+  A.run("N10 G00 X0.\nN20 #1=1\nN30 X1.\nN40 IF [#1 EQ 1] GOTO 30\nN50 M30", "gen.mill.haas");
+  p = A.planRenumber({ ...base, jumps:true, start:100 });
+  eq(p.doc.map(t => t.join(" ")), ["N100 G00 X0.", "N20 #1=1", "N110 X1.", "N120 IF [#1 EQ 1] GOTO 110", "N130 M30"], "GOTO follows its line when asked; the variable line keeps its number");
+  // A selection: fit between neighbours, or a start number that runs into another line's
+  A.run("N10 G00 X0.\nX1.\nX2.\nN20 X3.\nN30 M30", "gen.mill.haas");
+  p = A.planRenumber({ kind:"sel", a:1, b:2, mode:"fit", skip:true });
+  eq([...p.newN.values()], [14, 18], "fit between N10 and N20");
+  p = A.planRenumber({ kind:"sel", a:1, b:2, mode:"start", start:20, inc:10 });
+  eq([p.warn.length, p.dups.has(3)], [1, true], "N20 and N30 are taken");
 }
 
 // Colours: none written as #rrggbb outside css/theme.css, and theme.css matches scripts/make-theme.mjs.

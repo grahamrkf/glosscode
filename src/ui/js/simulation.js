@@ -437,38 +437,6 @@ function tlGrid(lo, hi, Y, ph, lathe, idx, W){
   });
   return { lines, labels };
 }
-/* Passes over the same XY path at another depth (a slot or pocket cut in step-downs): the steps from a run of passes,
-   each { L, a, b }, so that steps a…b-1 repeat every L steps. Two steps match when they make the same moves in X and Y
-   (same kind of move, same points, to 0.0001); a step with no moves matches the same code. The passes must cover at
-   least two whole repeats, move in X or Y, and differ in Z somewhere. The shortest repeat wins. Worked out once per run. */
-let tlRepCache = null;
-function tlRepeats(steps, segs){
-  if (tlRepCache?.steps===steps && tlRepCache.segs===segs) return tlRepCache.reps;
-  const n = steps.length, ids = new Map(), id = new Array(n), xy = new Array(n), reps = new Array(n).fill(null);
-  const r = v => Math.round((v || 0)*1e4);
-  steps.forEach((s, i) => {
-    const sg = segs.slice(s.s0, s.s1);
-    xy[i] = sg.some(q => Math.hypot(q.a.x - q.b.x, q.a.y - q.b.y) > 1e-6);
-    const k = sg.length ? sg.map(q => `${q.kind}:${r(q.a.x)},${r(q.a.y)},${r(q.b.x)},${r(q.b.y)}`).join(";")
-      : "=" + (doc[s.li] || []).filter(w => !/^N\d/.test(w)).join(" ");
-    if (!ids.has(k)) ids.set(k, ids.size);
-    id[i] = ids.get(k);
-  });
-  for (let L = 1; L <= Math.min(300, n >> 1); L++){
-    for (let j = 0; j + L < n; ){
-      if (reps[j] || id[j]!==id[j+L]) { j++; continue; }
-      let e = j; while (e + L < n && id[e]===id[e+L] && !reps[e+L]) e++;
-      // id[t] = id[t+L] for t in j…e-1, so steps j…e+L-1 repeat every L steps
-      let moves = false, deeper = false;
-      for (let t = j; t < j + L; t++) if (xy[t]) moves = true;
-      for (let t = j; t < e && !deeper; t++) if (Math.abs(steps[t].v - steps[t+L].v) > 1e-6) deeper = true;
-      if (e - j >= L && moves && deeper) { const rep = { L, a:j, b:e + L }; for (let t = j; t < e + L; t++) reps[t] = rep; }
-      j = Math.max(e, j + 1);
-    }
-  }
-  tlRepCache = { steps, segs, reps };
-  return reps;
-}
 // A step whose moves are all along the plotted axis (Z on a mill, X on a lathe): a plunge or a retract. Its column's
 // flat part is only room, not a move, so it takes the look of the next move (a retract then a rapid reads rapid).
 function tlAxisOnly(s, lathe){
@@ -527,23 +495,6 @@ function drawTimeline(steps, lathe){
   }
   const sym = mode==="z" && !lathe, ends = [];
   const endOf = (s, i) => sym && s.dips?.length && s.dips.length <= 3 ? Math.min(s.dips[s.dips.length-1].back, CLIP) : vals[i];
-  if (sym){
-    // The other passes over the same path, grey and dotted in each pass's columns, under the lines
-    const reps = tlRepeats(steps, EXEC.segs);
-    const GL = (x1, y1, x2, y2) => `<line x1="${x1.toFixed(1)}" y1="${(+y1).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${(+y2).toFixed(1)}" stroke="var(--c-a9b1bc)" stroke-width="1.2" stroke-dasharray="1.2 2.2"/>`;
-    steps.forEach((s, i) => {
-      const rp = reps[i]; if (!rp || !near(s, i)) return;
-      const x0 = toX(i);
-      for (let k = i - rp.L*Math.floor((i - rp.a)/rp.L); k < rp.b; k += rp.L){
-        if (k===i) continue;
-        const o = steps[k], yk = toY(vals[k]), yp = k > 0 ? toY(endOf(steps[k-1], k-1)) : yk;
-        const sg = EXEC.segs.slice(o.s0, o.s1);
-        if (o.dips?.length && o.dips.length <= 3) { g += GL(x0, toY(Math.min(o.dips[0].z, CLIP)), x0 + SLOT, toY(Math.min(o.dips[0].z, CLIP))); continue; }
-        if (sg.some(q => Math.abs(q.a.z - q.b.z) > 1e-6) && sg.some(q => Math.hypot(q.a.x - q.b.x, q.a.y - q.b.y) > 1e-6)) g += GL(x0, yp, x0 + SLOT, yk);   // a ramp or helix
-        else { const xm = x0 + SLOT/2; g += GL(x0, yp, xm, yp); if (Math.abs(yp - yk) > 0.5) g += GL(xm, yp, xm, yk); g += GL(xm, yk, x0 + SLOT, yk); }
-      }
-    });
-  }
   let prev = lo0 > 0 ? endOf(steps[lo0-1], lo0-1) : null;
   if (lo0 > 0) ends[lo0-1] = prev;
   steps.forEach((step, i) => {
@@ -834,10 +785,10 @@ function setSimX(on){
   else { $("side").prepend(panel); v1.setAttribute("viewBox", "0 0 278 128"); v1.setAttribute("height", "128"); }
   if (on) v1.removeAttribute("height");
   $("s-big").setAttribute("aria-pressed", on);
-  $("s-big").textContent = on ? "⤡" : "⤢";
-  $("s-big").title = on ? "Back to the normal view (Ctrl+Shift+E)" : "Expanded view (Ctrl+Shift+E)";
+  $("s-big").firstElementChild.textContent = on ? "⤡" : "⤢";
+  $("s-big").title = on ? "Back to the normal view (Ctrl+Shift+E)" : "Expanded simulation view (Ctrl+Shift+E)";
   render(); scrollToLn(ed.querySelector(`.ln[data-key="m${curLine}"]`));
-  setMsg(on ? "Expanded view. Ctrl+Shift+E or ⤡ goes back." : "");
+  setMsg(on ? "Expanded view. Ctrl+Shift+E or the Simulation button goes back." : "");
 }
 $("s-opt").onclick = () => setSimOpt(!simOpt);
 $("s-bd").onclick = () => setSimBD(!simBD);

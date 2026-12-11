@@ -18,11 +18,12 @@
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/about.css">
 <link rel="stylesheet" href="css/appearance.css">
+<link rel="stylesheet" href="css/renumber.css">
 </head>
 <body>
     <div class="app" id="app">
       <div class="menubar" id="menubar"></div>
-      <div class="tabs" id="tabs" role="tablist" aria-label="Open programs"></div>
+      <div class="tabrow"><div class="tabs" id="tabs" role="tablist" aria-label="Open programs"></div><button class="simbtn" id="s-big" aria-pressed="false" title="Expanded simulation view (Ctrl+Shift+E)" hidden><span aria-hidden="true">⤢</span> Simulation</button></div>
       <div class="home" id="home" hidden></div>
       <div class="main" id="main">
         <div class="simbig" id="simbig"></div>
@@ -60,7 +61,7 @@
             </div>
             <div class="simpos" id="s-pos"></div>
             <div class="vbox" id="vbox"><svg id="v1" viewBox="0 0 278 128" height="128" aria-label="Toolpath. Drag to pan, scroll to zoom, Shift+drag to zoom to a box, double-click to fit."></svg>
-              <div class="vzoom" role="toolbar" aria-label="Toolpath zoom"><button id="vz-in" title="Zoom in (or scroll up over the toolpath)">+</button><button id="vz-out" title="Zoom out (or scroll down over the toolpath)">−</button><button id="vz-box" aria-pressed="false" title="Zoom to a box: drag a rectangle around what you want to see (or Shift+drag)">⬚</button><button id="vz-fit" title="Fit the cutting moves (or double-click the toolpath). Rapid moves far away, like a home return, are left out of the fit">Fit</button><i class="vzsep"></i><button id="s-show" class="vshow" aria-haspopup="menu" aria-expanded="false" title="What the toolpath shows: rapid moves, moves after the selected line, cutter comp side, colours">Show ▾</button><button id="s-big" aria-pressed="false" title="Expanded view (Ctrl+Shift+E)">⤢</button></div></div>
+              <div class="vzoom" role="toolbar" aria-label="Toolpath zoom"><button id="vz-in" title="Zoom in (or scroll up over the toolpath)">+</button><button id="vz-out" title="Zoom out (or scroll down over the toolpath)">−</button><button id="vz-box" aria-pressed="false" title="Zoom to a box: drag a rectangle around what you want to see (or Shift+drag)">⬚</button><button id="vz-fit" title="Fit the cutting moves (or double-click the toolpath). Rapid moves far away, like a home return, are left out of the fit">Fit</button><i class="vzsep"></i><button id="s-show" class="vshow" aria-haspopup="menu" aria-expanded="false" title="What the toolpath shows: rapid moves, moves after the selected line, cutter comp side, colours">Show ▾</button></div></div>
             <div class="tleg" id="tleg"></div>
           </div>
           <div class="panel">
@@ -323,6 +324,14 @@
         </div>
       </div>
 
+      <div class="dim" id="rndlg" hidden>
+        <div class="dlg rnd" role="dialog" aria-labelledby="rn-title">
+          <div class="tbar"><span class="ttl" style="padding-left:2px" id="rn-title">Renumber</span><span class="cap"><span id="rn-x">&#x2715;</span></span></div>
+          <div class="rbody" id="rn-body"></div>
+          <div class="foot2"><span class="sp" id="rn-note"></span><button class="btn pri" id="rn-ok">Renumber</button><button class="btn" id="rn-cancel">Cancel</button></div>
+        </div>
+      </div>
+
       <div class="dim" id="tdlg" hidden>
         <div class="dlg tdlg" role="dialog" aria-label="Appearance">
           <div class="tbar"><span class="ttl" style="padding-left:2px">Appearance</span><span class="cap"><span id="t-x">&#x2715;</span></span></div>
@@ -351,6 +360,7 @@
 <script src="js/editor.js"></script>
 <script src="js/editor-panels.js"></script>
 <script src="js/editor-edit.js"></script>
+<script src="js/renumber.js"></script>
 <script src="js/editor-fold.js"></script>
 <script src="js/editor-find.js"></script>
 <script src="js/cycle-guide.js"></script>

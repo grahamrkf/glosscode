@@ -14,8 +14,10 @@ What GlossCode does now, and what may come later.
 - [x] Grey hints in the gloss for the words a code still needs (`G83` shows `movz:? rplane:? peck:?`). Typing R hides I and J; typing I hides R but keeps J
 - [x] Mode-clash warnings in the status bar
 - [x] Auto N numbering on new lines (step 10, midpoint when there's no room; off by default)
-- [x] Renumber that leaves subprogram labels alone, and leaves the lines jumps and LAP cycles point to alone
-- [x] Click an N number to edit it; right-click › Renumber lines for a selection
+- [x] Program › Renumber… for the whole program: start and increment (or fit below the first subprogram), a jump to the next 100 or 1000 at each tool change, a start and increment per subprogram with the calls (M97 P) changed to match, N on every line, only on tool changes or on none, leading zeros, and GOTO / IF jumps changed to match. Lines LAP cycles and jumps point to keep their numbers unless asked. A preview shows the result, and numbers that would be on two lines are tinted with a warning
+- [x] Click an N number to edit it; select lines and right-click › Renumber… to fit them between the N numbers around them, or start at a number with an increment (warns when the numbers run into a subprogram's or other lines')
+- [x] Renumbering skips lines with no machine action (comments and variable settings) unless told not to
+- [x] A block delete in front of the N number (`/N50`, `/2N90`) sits in the N column with it
 - [x] Undo and redo
 - [x] Find, matching both code and gloss
 - [x] Sort the words on each line into a consistent order
@@ -36,7 +38,9 @@ What GlossCode does now, and what may come later.
 - [x] Go to subprogram (F12, or Go to on the call line) and back (Alt+←, or the bar above the program)
 - [x] Subprogram pane (Alt+F12, or Beside on the call line): the subprogram beside the program, edited like any other line, with a trail of calls (Program › N1000 › N2000) for subprograms that call others; library (G65) subprograms open read only. Drag its edge to resize
 - [x] Library calls read by name (`G65 P9101` reads call.macro sub.slotmill, `Z-0.15` reads DEP-0.15) and expand to show the lines they run, in green; the toolpath preview follows them
-- [x] View › Show: both lines, gloss only, or code only
+- [x] View › Show gloss: gloss above the code, or code only
+- [x] View › File line numbers and View › Run line count (both off by default): the line's number in the file, and its place in the order the program runs, counting a subprogram's lines on every call. With the run line count on, a thin grey line under a hidden subprogram call marks the jump in the count, and the subprogram pane shows the count for the call it was opened from
+- [x] Show gloss, the line numbers and the renumber choices are remembered between runs
 - [x] Menus: choices show a round dot, on/off settings a tick box; longer lists are submenus (View › Gloss words, View › Collapse moves, Simulate › Toolpath)
 - [x] Toolpath Show button: rapid moves, moves after the selected line (grey, hidden, shown), cutter comp side, colour by move type or tool; highlighted while something is hidden
 - [x] View › Appearance…: light, dark or system theme; code and gloss fonts (IBM Plex built in, then easy-to-read installed fonts, then every installed font) and sizes; a zoom for the whole window (Ctrl+= / Ctrl+- / Ctrl+0); colours for code, gloss, comments, N numbers and the four move types, kept per theme. View › Theme switches the theme. The window's title bar follows the theme
@@ -56,7 +60,7 @@ What GlossCode does now, and what may come later.
 - [x] Hide the toolpath still to come (a button on the toolpath, beside G00)
 - [x] Drilling cycles plunge and retract at each hole, in the toolpath and the Z-by-line timeline; L0 on the cycle line stores it without drilling
 - [x] Position line above the toolpath: X and Y (X and Z on a lathe), line number and N number
-- [x] Expanded simulation view: large toolpath at the top left, a few program lines centered on the active line, Z by line and active modes on the right
+- [x] Expanded simulation view (the Simulation button at the right of the tab bar, or Ctrl+Shift+E): large toolpath at the top left, a few program lines centered on the active line, Z by line and active modes on the right
 - [x] Z-by-line timeline in execution order, centered on the selected line
 - [x] Scale lines on the Z (X on a lathe) timeline in powers of ten, two at a time: the finer ones light, the coarser ones darker and labeled (0", -1"; Ø values on a lathe)
 - [x] Lathe X timeline scaled to the cutting moves: rapids out to a tool change position run off the top with an arrow
@@ -64,7 +68,6 @@ What GlossCode does now, and what may come later.
 - [x] Mill Z timeline symbols: moves down on the left of a line's column and up on the right; drill, dwell, peck (G83 loops, G73 ticks), tap, bore (G85, G86, G76, G89), ramp, helix (a loop per circuit), G04, M00 (filled square), M01 (empty square), tool change, Z home, M05, program end, and hatched block delete lines; hover a symbol for its name
 - [x] A red dot on the timeline where the tool is, following each move while the simulation runs
 - [x] Plunges and retracts on the Z timeline are drawn up or down the middle of their line's column; the flat stretch on either side carries on the move before and takes the look of the move after (a retract then a rapid reads as a rapid)
-- [x] Passes over the same XY path at stepped-down Z (a slot or pocket in step-downs) show the other passes as grey dotted lines in each pass's columns
 - [x] ,C chamfer and ,R corner radius on G01 moves: drawn in the toolpath, with the lines out to the sharp corner grey and dashed
 - [x] Haas G47 engraving in the toolpath and timeline: one grey rectangle per line of text (J tall, turned by I, open on the right since letter widths aren't known), with the tool as a line sweeping along it
 - [x] Haas G70/G71/G72 bolt hole patterns drilled with the active cycle, G68 rotation and G101 mirror followed, and a small circle at every drilled hole

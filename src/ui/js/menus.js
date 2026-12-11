@@ -6,8 +6,15 @@
 function setShow(m){
   if (editing) commit();
   showMode = m;
-  render();
+  render(); saveViewPrefs();
 }
+// View › Show gloss, File line numbers and Run line count are kept in settings.json, so GlossCode opens the way it was left.
+const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums });
+window.loadViewPrefs = p => {
+  if (typeof p.gloss==="boolean") showMode = p.gloss ? "both" : "gc";
+  if (typeof p.fileNums==="boolean") fileNums = p.fileNums;
+  if (typeof p.runNums==="boolean") runNums = p.runNums;
+};
 // Menu items: { label, fn, sc } runs fn; R(...) is one of a set of choices (a dot, only one is picked);
 // T(...) is an on/off setting (a tick box); { label, sub:[...] } opens a submenu; "-" a separator; { grp } a heading.
 const R = (label, on, fn, sc) => ({ label, check:on, radio:true, fn, ...(sc ? { sc } : {}) });
@@ -43,15 +50,14 @@ const MENUS = {
     { label:"Delete lines", sc:"Ctrl+Shift+K", fn:deleteLine }
   ],
   View: [
-    R("Gloss and code", () => showMode==="both", () => setShow("both")),
-    R("Gloss only", () => showMode==="en", () => setShow("en")),
-    R("Code only", () => showMode==="gc", () => setShow("gc")),
+    T("Show gloss", () => showMode!=="gc", () => setShow(showMode==="gc" ? "both" : "gc")),
     { label:"Gloss words", sub:[
       R("Full words (spindle.fwd)", () => style==="words", () => { style = "words"; render(); }),
       R("Short words (SFWD)", () => style==="short", () => { style = "short"; render(); })
     ] },
     "-",
-    T("Block count", () => runNums, () => { runNums = !runNums; render(); setMsg(runNums ? "Block count shown: blocks run so far, counting subprogram lines on every call." : "Block count hidden."); }),
+    T("File line numbers", () => fileNums, () => { fileNums = !fileNums; render(); saveViewPrefs(); }),
+    T("Run line count", () => runNums, () => { runNums = !runNums; render(); saveViewPrefs(); setMsg(runNums ? "Run line count shown: the lines run so far, counting a subprogram's lines on every call. A grey line under a hidden call marks where the count jumps." : "Run line count hidden."); }),
     T("Problems panel", () => probsOpen, () => toggleProblems(), "Ctrl+Shift+M"),
     "-",
     { label:"Collapse moves", sub:[
@@ -84,7 +90,7 @@ const MENUS = {
     { label:"Next problem", sc:"F8", fn:() => nextProblem(1) },
     { label:"Previous problem", sc:"Shift+F8", fn:() => nextProblem(-1) },
     "-",
-    { label:"Renumber", fn:renumber },
+    { label:"Renumber…", fn:() => openRenumber("prog") },
     T("Auto sequence numbers", () => autoN, () => { autoN = !autoN; setMsg(autoN ? `New lines get the next free N number, counting by ${N_STEP}.` : "New lines get no N number."); }),
     "-",
     { label:"Show all subprograms", fn:() => { doc.forEach((t, i) => { if (callTarget(t)!=null || window.libFor?.(t)) expanded.add(i); }); render(); } },

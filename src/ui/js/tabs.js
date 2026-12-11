@@ -27,6 +27,8 @@ async function loadSettings(){
     window.loadDraftDismissed?.(o.draftDismissed);
     if (o.folding && typeof o.folding==="object") window.loadFoldPrefs?.(o.folding);
     if (o.text && typeof o.text==="object") window.loadTextPrefs?.(o.text);
+    if (o.view && typeof o.view==="object") window.loadViewPrefs?.(o.view);
+    if (o.renumber && typeof o.renumber==="object") window.loadRenumberPrefs?.(o.renumber);
     if (o.appearance && typeof o.appearance==="object") window.loadLookPrefs?.(o.appearance);
     window.loadMachines?.(o.machines, o.recentMachines);
     SETTINGS.recent = Array.isArray(o.recent) ? o.recent.filter(r => r && typeof r.path==="string" && typeof r.name==="string").slice(0, MAX_RECENT) : [];
@@ -103,6 +105,7 @@ function closeTab(i){
 }
 function drawTabs(){
   const el = $("tabs"); if (!el) return;
+  const sb = $("s-big"); if (sb) sb.hidden = activeTab < 0;   // the Simulation button is for a program, not the home page
   el.innerHTML = `<span class="tab hm${activeTab < 0 ? " on" : ""}" role="tab" aria-selected="${activeTab < 0}" data-t="-1" aria-label="Home" title="Home: recent programs, new program and default machines">⌂</span>`
     + TABS.map((t, i) => {
       const on = i===activeTab, name = tabName(t), m = MACHINES[tabMachine(t)];
@@ -482,6 +485,8 @@ window.saveTimelineModes = m => { SETTINGS.timeline = m; saveSettings(); };
 window.saveDraftDismissed = list => { SETTINGS.draftDismissed = list; saveSettings(); };
 window.saveFoldPrefs = p => { SETTINGS.folding = p; saveSettings(); };
 window.saveTextPrefs = p => { SETTINGS.text = p; saveSettings(); };
+window.saveViewPrefs = p => { SETTINGS.view = p; saveSettings(); };
+window.saveRenumberPrefs = p => { SETTINGS.renumber = p; saveSettings(); };
 window.saveLookPrefs = p => { SETTINGS.appearance = p; saveSettings(); };
 window.drawHome = drawHome;
 window.openSample = openSample;
