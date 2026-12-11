@@ -5,7 +5,8 @@
 // - the web app: every program in tests/cases/ and examples/ opened and saved unchanged comes back byte for
 //   byte (through the core in WebAssembly); one changed block changes only that block; Latin-1 stays Latin-1;
 //   the recent list reopens a file after a reload; settings and the subprogram library are kept; it starts offline
-// - the tall and phone layouts switch with the window's width: folding sections, the phone's tabs, play strip and ☰ menu
+// - the tall and phone layouts switch with the window's width: folding sections, the phone's tabs, play strip and ☰ menu;
+//   touch: a long press selects lines, a tap extends them, the bar deletes them, two fingers pinch the toolpath
 // - the web app in a browser without the File System Access API: Open reads a copy, Save downloads one
 // Files are real FileSystemFileHandles in the browser's private file system (OPFS) handed to the app in place of
 // the file pickers, so they go through IndexedDB just as picked files do.
@@ -202,7 +203,7 @@ try {
 
   /* Tall and phone layouts (js/layout.js): picked by the window's width, and back again */
   {
-    const ctx = await newContext({ viewport:{ width:1100, height:800 } });
+    const ctx = await newContext({ viewport:{ width:1100, height:800 }, hasTouch:true });
     const page = await ctx.newPage(); watch(page, "layouts");
     await page.goto(BASE + "try/");
     await page.waitForFunction(() => typeof openSample==="function" && typeof layout!=="undefined");
@@ -228,6 +229,29 @@ try {
     await page.locator("#mburger").click(); await page.locator('.pmenu [data-m="View"]').click();
     await page.locator(".pmenu .it", { hasText:"Show gloss" }).click();
     ok(await page.evaluate(() => showMode==="gc" && !document.querySelector(".pmenu")), "phone: the ☰ menu runs an item and closes");
+    await page.evaluate(() => { if (editing) commit(); });
+    // Touch: a long press selects a line, a tap moves the far end, two fingers pinch the toolpath
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints:pts.map(([x, y], id) => ({ x, y, id })) });
+    const lineXY = async li => { const bb = await page.locator(`#ed .ln[data-key="m${li}"]`).boundingBox(); return [bb.x + 120, bb.y + bb.height - 8]; };
+    let [tx, ty] = await lineXY(4);
+    await touch("touchStart", [[tx, ty]]); await page.waitForTimeout(650); await touch("touchEnd", []); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => touchSel && !$("tselbar").hidden && !editing), "touch: a long press starts a selection");
+    [tx, ty] = await lineXY(7);
+    await touch("touchStart", [[tx, ty]]); await page.waitForTimeout(50); await touch("touchEnd", []); await page.waitForTimeout(200);
+    ok(JSON.stringify(await page.evaluate(() => selRange()))==="[4,7]" && !await page.evaluate(() => !!editing), "touch: a tap moves the selection's far end");
+    const n0 = await page.evaluate(() => doc.length);
+    await page.locator('#tselbar [data-a="del"]').click();
+    ok(await page.evaluate(n => doc.length===n - 4 && !touchSel, n0), "touch: Delete on the bar removes the selected lines");
+    await page.locator('#ptabs [data-pt="sim"]').click(); await page.waitForTimeout(100);
+    const vb = await page.locator("#v1").boundingBox(), cx = vb.x + vb.width/2, cy = vb.y + vb.height/2;
+    const span = () => page.evaluate(() => { const v = viewVisible(); return v.x1 - v.x0; });
+    const s0 = await span();
+    await touch("touchStart", [[cx - 30, cy], [cx + 30, cy]]);
+    for (let i = 1; i <= 5; i++){ await touch("touchMove", [[cx - 30 - i*12, cy], [cx + 30 + i*12, cy]]); await page.waitForTimeout(20); }
+    await touch("touchEnd", []);
+    ok(await span() < s0/2, "touch: pinching out zooms the toolpath in");
+    await page.locator('#ptabs [data-pt="code"]').click();
     await page.setViewportSize({ width:1100, height:800 }); await page.waitForTimeout(200);
     s = await at();
     ok(s.layout==="wide" && s.vb==="0 0 278 128" && !s.tabs, "back to wide: the side column again");

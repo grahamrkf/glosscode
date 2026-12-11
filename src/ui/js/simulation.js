@@ -178,7 +178,8 @@ function drawViews(){
 
 /* Toolpath zoom and pan. VIEWWIN is the part of the drawing shown (in program units), or null to fit the cutting
    moves. It belongs to the program it was set on, so another tab or a newly opened file starts fitted.
-   Drag pans, the wheel zooms about the pointer, Shift+drag (or ⬚ then drag) zooms to a box, double-click fits. */
+   Drag pans, the wheel zooms about the pointer, Shift+drag (or ⬚ then drag) zooms to a box, double-click fits.
+   On a touch screen one finger pans and two fingers pinch to zoom. */
 function viewVisible(){   // the whole drawing area in program units
   const t = VIEWT; if (!t) return null;
   const wx = sx => t.x0 + (sx - t.ox)/t.k, wy = sy => t.y0 + (t.H - t.oy - sy)/t.k;
@@ -205,13 +206,38 @@ function setBoxMode(on){
     return { sx:p.x, sy:p.y };
   };
   const world = q => { const t = VIEWT; return { x: t.x0 + (q.sx - t.ox)/t.k, y: t.y0 + (t.H - t.oy - q.sy)/t.k }; };
-  let drag = null;
+  let drag = null, pinch = null;
+  // Two fingers pinch to zoom, about the point between them, and pan as they move together
+  const touches = new Map();
+  const pinchMid = () => { const [a, b] = [...touches.values()]; return { sx:(a.sx+b.sx)/2, sy:(a.sy+b.sy)/2, d:Math.hypot(a.sx-b.sx, a.sy-b.sy) }; };
+  v1.addEventListener("pointerdown", e => {
+    if (e.pointerType!=="touch" || !VIEWT) return;
+    const q = svgPt(e); if (q) touches.set(e.pointerId, q);
+    if (touches.size===2){
+      drag = null; v1.classList.remove("panning");
+      const m = pinchMid(); pinch = { m0:m, v0:viewVisible(), t0:{ ...VIEWT } };
+    }
+  }, true);
+  v1.addEventListener("pointermove", e => {
+    if (!touches.has(e.pointerId)) return;
+    const q = svgPt(e); if (q) touches.set(e.pointerId, q);
+    if (!pinch || touches.size < 2) return;
+    e.stopImmediatePropagation();
+    const m = pinchMid(), { m0, v0, t0 } = pinch, f = Math.max(0.05, Math.min(50, m.d / Math.max(m0.d, 1))), k = t0.k * f;
+    const W = { x:t0.x0 + (m0.sx - t0.ox)/t0.k, y:t0.y0 + (t0.H - t0.oy - m0.sy)/t0.k };   // the point the fingers started on
+    const dx = (m.sx - m0.sx)/k, dy = (m.sy - m0.sy)/k;
+    VIEWWIN = { x0:W.x - (W.x - v0.x0)/f - dx, x1:W.x + (v0.x1 - W.x)/f - dx, y0:W.y - (W.y - v0.y0)/f + dy, y1:W.y + (v0.y1 - W.y)/f + dy, doc, lathe:t0.lathe };
+    drawViews();
+  }, true);
+  const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  v1.addEventListener("pointerup", lift, true);
+  v1.addEventListener("pointercancel", lift, true);
   v1.addEventListener("wheel", e => {
     if (!VIEWT) return; e.preventDefault();
     const q = svgPt(e); if (q) zoomView(e.deltaY < 0 ? 1.25 : 0.8, world(q));
   }, { passive:false });
   v1.addEventListener("pointerdown", e => {
-    if (e.button!==0 || !VIEWT) return;
+    if (e.button!==0 || !VIEWT || pinch) return;
     const q = svgPt(e); if (!q) return;
     e.preventDefault(); v1.setPointerCapture(e.pointerId);
     drag = { box: boxMode || e.shiftKey, q0:q, v0:viewVisible(), t0:{ ...VIEWT }, moved:false };

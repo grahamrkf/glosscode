@@ -60,7 +60,7 @@ What GlossCode does now, and what may come later.
 - [x] Hide the toolpath still to come (a button on the toolpath, beside G00)
 - [x] Drilling cycles plunge and retract at each hole, in the toolpath and the Z-by-line timeline; L0 on the cycle line stores it without drilling
 - [x] Position line above the toolpath: X and Y (X and Z on a lathe), line number and N number
-- [x] Tall and phone layouts, picked by the window's width: under 840 px wide (or upright under 1200 px) Toolpath and Timeline go side by side under the code with Active modes below, each folding at its header; under 600 px a tab bar at the bottom switches between Code, Simulation and Modes, the menus are under ☰ and a play strip stays in reach
+- [x] Tall and phone layouts, picked by the window's width: under 840 px wide (or upright under 1200 px) Toolpath and Timeline go side by side under the code with Active modes below, each folding at its header; under 600 px a tab bar at the bottom switches between Code, Simulation and Modes, the menus are under ☰ and a play strip stays in reach. Touch: long press selects lines (a bar with Copy, Cut, Delete, …; tap or drag the handles to extend), pinch zooms the toolpath
 - [x] Expanded simulation view (the Simulation button at the right of the tab bar, or Ctrl+Shift+E): large toolpath at the top left, a few program lines centered on the active line, Z by line and active modes on the right
 - [x] Z-by-line timeline in execution order, centered on the selected line
 - [x] Scale lines on the Z (X on a lathe) timeline in powers of ten, two at a time: the finer ones light, the coarser ones darker and labeled (0", -1"; Ø values on a lathe)
