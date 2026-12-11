@@ -4,6 +4,8 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
 ### Layout
 - Narrow and upright windows (a tablet held upright, or a desktop window made tall) put Toolpath and Timeline side by side under the code, with Active modes below them. A click on a section's header folds it; a folded Active modes shows the active codes on one line. Folds are remembered.
 - Phone-sized windows show one view at a time, picked in a tab bar at the bottom: Code, Simulation (the toolpath and the timeline together) and Modes. The menus are under ☰, a play strip keeps step and play in reach on the Code and Modes tabs, and Beside shows the subprogram under the program.
