@@ -4,6 +4,8 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
 ### Editor
 - View › Show gloss is one tick box: untick it to see only the code. Gloss only is gone.
 - View › File line numbers and View › Run line count replace the two number columns on the left, which are now hidden by default. Run line count replaces Block count. With it on, a thin grey line under a hidden subprogram call marks where the count jumps, and the subprogram pane (Beside) shows the count for the call it was opened from.
