@@ -9,11 +9,16 @@ function setShow(m){
   render(); saveViewPrefs();
 }
 // View › Show gloss, File line numbers and Run line count are kept in settings.json, so GlossCode opens the way it was left.
-const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums, fold:[...layoutFold] });
+const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums, fold:[...layoutFold], earlier });
+function setEarlier(v){
+  earlier = v; saveViewPrefs(); showButtonState(); drawViews();
+  setMsg(v==="fade" ? "The moves of earlier tools are drawn faded, so the tool cutting now stands out." : v==="hide" ? "Only the moves of the tool cutting now (and the moves to come) are drawn." : "Earlier tools' moves are drawn in full colour.");
+}
 window.loadViewPrefs = p => {
   if (typeof p.gloss==="boolean") showMode = p.gloss ? "both" : "gc";
   if (typeof p.fileNums==="boolean") fileNums = p.fileNums;
   if (typeof p.runNums==="boolean") runNums = p.runNums;
+  if (["normal", "fade", "hide"].includes(p.earlier)) earlier = p.earlier;
   if (Array.isArray(p.fold)){ layoutFold = new Set(p.fold); if (typeof drawFolds==="function") drawFolds(); }
 };
 // Menu items: { label, fn, sc } runs fn; R(...) is one of a set of choices (a dot, only one is picked);
@@ -28,6 +33,10 @@ const TOOLPATH_ITEMS = [
   R("Grey", () => future==="grey", () => setFuture("grey")),
   R("Hidden", () => future==="hide", () => setFuture("hide")),
   R("Shown", () => future==="show", () => setFuture("show")),
+  "-", { grp:"Earlier tools' moves" },
+  R("Faded", () => earlier==="fade", () => setEarlier("fade")),
+  R("Hidden", () => earlier==="hide", () => setEarlier("hide")),
+  R("Normal", () => earlier==="normal", () => setEarlier("normal")),
   "-", { grp:"Colour moves by" },
   R("Move type", () => colorBy==="motion", () => { colorBy = "motion"; drawViews(); }),
   R("Tool", () => colorBy==="tool", () => { colorBy = "tool"; drawViews(); })

@@ -58,7 +58,7 @@ CI fails if `src/ui/data.js` or the golden files are out of date. See [building.
 | A cycle only Fagor or Okuma has | [`control-fagor.js`](../src/ui/js/control-fagor.js), [`control-okuma.js`](../src/ui/js/control-okuma.js) |
 | Subprogram calls, macro variables, GOTO and WHILE in the simulation | `run-program.js` (`step()`, the jump and call handling) |
 | How long the program takes | [`src/ui/js/sim-time.js`](../src/ui/js/sim-time.js) |
-| Drawing the toolpath, the timeline and its symbols, playback | [`src/ui/js/simulation.js`](../src/ui/js/simulation.js) (`drawViews`, `drawTimeline`) |
+| Drawing the toolpath, the timeline and its symbols, playback | [`src/ui/js/simulation.js`](../src/ui/js/simulation.js) (`drawViews`, `drawTimeline`; the toolpath is kept in layers between frames by `tpLayers`, `tpChunk`, `tpMoves`) |
 | Colours of rapid, feed, arc and cycle moves | `KCOL` at the top of `simulation.js` |
 
 ## The editor and the screen

@@ -6,7 +6,7 @@
 //   byte (through the core in WebAssembly); one changed block changes only that block; Latin-1 stays Latin-1;
 //   the recent list reopens a file after a reload; settings and the subprogram library are kept; it starts offline
 // - the tall and phone layouts switch with the window's width: folding sections, the phone's tabs, play strip and ☰ menu;
-//   touch: a long press selects lines, a tap extends them, the bar deletes them, two fingers pinch the toolpath
+//   the toolpath drawn in kept layers matches a fresh drawing; touch: a long press selects lines, a tap extends them, the bar deletes them, two fingers pinch the toolpath
 // - the web app in a browser without the File System Access API: Open reads a copy, Save downloads one
 // Files are real FileSystemFileHandles in the browser's private file system (OPFS) handed to the app in place of
 // the file pickers, so they go through IndexedDB just as picked files do.
@@ -253,6 +253,21 @@ try {
     ok(await span() < s0/2, "touch: pinching out zooms the toolpath in");
     await page.locator('#ptabs [data-pt="code"]').click();
     await page.setViewportSize({ width:1100, height:800 }); await page.waitForTimeout(200);
+    // The toolpath kept between frames (tpLayers) draws the same as drawing it afresh, stepping forward, back and
+    // jumping about, with earlier tools faded, hidden and normal
+    const same = await page.evaluate(() => {
+      const v1 = $("v1"); let bad = 0, n = 0;
+      const check = () => { const kept = v1.innerHTML; v1._tp = null; drawViews(); if (v1.innerHTML!==kept) bad++; n++; };
+      for (const e of ["fade", "hide", "normal"]){
+        earlier = e; simIdx = 0;
+        for (let i = 0; i < 40; i++){ simStep(1); check(); }
+        for (let i = 0; i < 10; i++){ simStep(-1); check(); }
+        for (let i = 0; i < 10; i++){ simIdx = (i*37) % EXEC.segs.length; simPart = i % 2 ? { i:simIdx, f:.4 } : null; drawViews(); check(); }
+      }
+      stopSim(true); earlier = "fade";
+      return { bad, n };
+    });
+    ok(same.bad===0, `the kept toolpath drawing matches a fresh one (${same.bad} of ${same.n} differ)`);
     s = await at();
     ok(s.layout==="wide" && s.vb==="0 0 278 128" && !s.tabs, "back to wide: the side column again");
     await ctx.close();

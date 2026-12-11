@@ -47,6 +47,7 @@ let layout = "wide";      // the window's layout, picked by its width in js/layo
 let layoutFold = new Set(["modes"]);   // the sections folded in the tall layout (toolpath, timeline, modes)
 let fileNums = false;   // View › File line numbers: the line's number in the file, in the left margin
 let colorBy = "motion", future = "grey";
+let earlier = "fade";   // Show › Earlier tools: the moves of the tools before the one cutting now: "normal", "fade" or "hide"
 let view = [], lineState = [], editing = null;
 let autoN = false, selAnchor = null;   // selAnchor: the other end of a selection of whole lines
 const N_STEP = 10;
