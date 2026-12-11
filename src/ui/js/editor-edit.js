@@ -221,7 +221,7 @@ ed.addEventListener("paste", e => {
    Ctrl+X cuts them, Ctrl+D puts a copy below, and Ctrl+V pastes over them. With no lines selected,
    these act on the current line. */
 function selRange(){
-  if (selAnchor==null || selAnchor===curLine || !doc[selAnchor]) return null;
+  if (selAnchor==null || (selAnchor===curLine && !touchSel) || !doc[selAnchor]) return null;
   return [Math.min(selAnchor, curLine), Math.max(selAnchor, curLine)];
 }
 const inSel = li => { const r = selRange(); return !!r && li >= r[0] && li <= r[1]; };

@@ -58,7 +58,7 @@ CI fails if `src/ui/data.js` or the golden files are out of date. See [building.
 | A cycle only Fagor or Okuma has | [`control-fagor.js`](../src/ui/js/control-fagor.js), [`control-okuma.js`](../src/ui/js/control-okuma.js) |
 | Subprogram calls, macro variables, GOTO and WHILE in the simulation | `run-program.js` (`step()`, the jump and call handling) |
 | How long the program takes | [`src/ui/js/sim-time.js`](../src/ui/js/sim-time.js) |
-| Drawing the toolpath, the timeline and its symbols, playback | [`src/ui/js/simulation.js`](../src/ui/js/simulation.js) (`drawViews`, `drawTimeline`) |
+| Drawing the toolpath, the timeline and its symbols, playback | [`src/ui/js/simulation.js`](../src/ui/js/simulation.js) (`drawViews`, `drawTimeline`; the toolpath is kept in layers between frames by `tpLayers`, `tpChunk`, `tpMoves`) |
 | Colours of rapid, feed, arc and cycle moves | `KCOL` at the top of `simulation.js` |
 
 ## The editor and the screen
@@ -68,6 +68,8 @@ CI fails if `src/ui/data.js` or the golden files are out of date. See [building.
 | A menu item or a keyboard shortcut | `MENUS` and the `keydown` handler in [`src/ui/js/menus.js`](../src/ui/js/menus.js) |
 | Typing, Enter, Backspace on a line | `onLineInput()`, `onLineKey()`, `commitLine()` in `editor.js` |
 | Undo, paste, copy, line selection, the right-click menu, N numbers | [`src/ui/js/editor-edit.js`](../src/ui/js/editor-edit.js) |
+| The tall and phone layouts (window width breakpoints, folding sections, the phone's tab bar, play strip and ☰ menu) | [`src/ui/js/layout.js`](../src/ui/js/layout.js), `css/layout.css` |
+| Selecting lines by touch (long press, the selection bar, the handles) | [`src/ui/js/touch.js`](../src/ui/js/touch.js); pinch zoom is with the toolpath's zoom in `simulation.js` |
 | The Renumber dialog (selected lines and the whole program) | [`src/ui/js/renumber.js`](../src/ui/js/renumber.js), `css/renumber.css` |
 | The status bar, the info line, the active modes and variables panels | [`src/ui/js/editor-panels.js`](../src/ui/js/editor-panels.js) |
 | Folding long runs of moves | [`src/ui/js/editor-fold.js`](../src/ui/js/editor-fold.js) |

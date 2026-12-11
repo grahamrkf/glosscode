@@ -4,6 +4,17 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
+### Layout
+- Narrow and upright windows (a tablet held upright, or a desktop window made tall) put Toolpath and Timeline side by side under the code, with Active modes below them. A click on a section's header folds it; a folded Active modes shows the active codes on one line. Folds are remembered.
+- Phone-sized windows show one view at a time, picked in a tab bar at the bottom: Code, Simulation (the toolpath and the timeline together) and Modes. The menus are under ☰, a play strip keeps step and play in reach on the Code and Modes tabs, and Beside shows the subprogram under the program.
+- On a touch screen, a long press on a line selects it and shows a bar with Copy, Cut, Delete and more (Paste, Duplicate, Renumber…, Select all). A tap on another line moves the selection's far end there, and handles at each end drag either end. ✕ or the back gesture ends the selection.
+- Two fingers pinch to zoom the toolpath and pan it as they move.
+- The simulation draws much less on each frame: the moves already cut and the moves to come are kept, and only the current line, the tool and the alarm are drawn again. A view out of sight (the phone's Code tab, a folded section) isn't drawn until it's seen, and a slow computer draws fewer frames instead of falling behind, while the run time stays real. A 3,600-line program on a slowed-down phone went from about 70 ms a frame to about 20.
+- Toolpath › Show ▾ › Earlier tools' moves: Faded (the default) draws the tools before the one cutting now thin and see-through in their own colours, Hidden leaves them out, Normal draws them as before. Remembered.
+- On touch screens the simulation and zoom buttons and the menu items are bigger, and the zoom buttons always show.
+
 ## [0.8.0] - 2026-12-11
 
 ### Editor

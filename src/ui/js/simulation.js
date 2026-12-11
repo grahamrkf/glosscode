@@ -12,9 +12,88 @@ function stepIndexFor(li){
   if (k < 0) k = st.findIndex(s => s.li > li);
   return k < 0 ? st.length-1 : k;
 }
+/* The toolpath's drawing is kept in layers between frames, so a frame of the simulation draws only what changed:
+   under (the lathe's centre line, G107 outlines), comp bands and moves still to come and done, in chunks of TP_CHUNK
+   moves, ghost corners, engraving boxes, then the current line's moves, the tool and the alarm. Anything that changes
+   the whole drawing (another program, zoom, a Show setting, the size, the tool when earlier tools are faded) starts
+   it afresh. */
+const TP_CHUNK = 256;
+const OIDS = new WeakMap(); let oidN = 0;
+const oid = o => { if (!OIDS.has(o)) OIDS.set(o, ++oidN); return OIDS.get(o); };
+function tpLayers(v1, key){
+  let L = v1._tp;
+  if (L && L.key===key && L.under.isConnected) return (L.fresh = false, L);
+  v1.innerHTML = ["under", "futb", "doneb", "ghost", "boxes", "fut", "done", "cur"].map(n => `<g data-l="${n}"></g>`).join("");
+  L = v1._tp = { key, fresh:true, f:{}, d:{} };
+  for (const g of v1.children) L[g.dataset.l] = g;
+  return L;
+}
+// One chunk of a layer (and its comp bands): its <g>, made or emptied as needed, in chunk order
+function tpChunk(L, layer, c, m){
+  for (const [lay, html] of [[layer, m?.lines], [layer==="fut" ? "futb" : "doneb", m?.band]]){
+    const g = L[lay]; let el = g.querySelector(`:scope > g[data-c="${c}"]`);
+    if (!html){ el?.remove(); continue; }
+    if (!el){
+      el = document.createElementNS("http://www.w3.org/2000/svg", "g"); el.dataset.c = c;
+      const after = [...g.children].find(x => +x.dataset.c > c); g.insertBefore(el, after || null);
+    }
+    el.innerHTML = html;
+  }
+}
+// The moves from i0 to i1 drawn as "future", "done" or "cur" (the current line's, in red), as SVG text: the comp
+// bands and the lines. Moves one after another drawn the same way go into one <path>: a long program has tens of
+// thousands of moves, and one <line> each made every redraw slow.
+function tpMoves(P, i0, i1, state){
+  const { segs, fx, fy, toX, toY, curTool } = P, out = [], band = [];
+  let run = null;
+  const flush = () => { if (run){ out.push(`<path d="${run.d}" fill="none" stroke="${run.col}" stroke-width="${run.wdt}"${run.dash} stroke-linecap="round" stroke-linejoin="round"/>`); run = null; } };
+  const addLine = (x1, y1, x2, y2, col, wdt, dash) => {
+    if (run && (run.col!==col || run.wdt!==wdt || run.dash!==dash || run.parts > 4000)) flush();
+    if (!run) run = { d:"", col, wdt, dash, end:"", parts:0 };
+    run.d += (run.end===x1 + " " + y1 ? "" : "M" + x1 + " " + y1) + "L" + x2 + " " + y2; run.end = x2 + " " + y2; run.parts++;
+  };
+  const grey = state==="future" && future==="grey";
+  for (let i = i0; i < i1; i++){
+    const s = segs[i];
+    // Show › Earlier tools: the moves of the tools before the one cutting now, faded or left out
+    const old = state==="done" && earlier!=="normal" && s.tool!==curTool;
+    if (old && earlier==="hide") continue;
+    // Cutter comp: a grey band beside the move, on the side the tool's centre is on. Its width is fixed on screen,
+    // since the cutter's radius is in the offset table, not the program.
+    if (s.comp && compBand && !old){
+      const ax = +toX(fx(s.a)), ay = +toY(fy(s.a)), bx = +toX(fx(s.b)), by = +toY(fy(s.b)), Ln = Math.hypot(bx - ax, by - ay);
+      if (Ln > 0.01){ const o = (s.comp==="L" ? 1 : -1)*3.5, nx = (by - ay)/Ln*o, ny = -(bx - ax)/Ln*o;
+        band.push(`<line x1="${(ax+nx).toFixed(1)}" y1="${(ay+ny).toFixed(1)}" x2="${(bx+nx).toFixed(1)}" y2="${(by+ny).toFixed(1)}" stroke="var(--c-8a939e)" stroke-opacity="${grey ? .14 : .32}" stroke-width="6"/>`); }
+    }
+    // faded: the move's own colour, thin and see-through, so it doesn't read as a move still to come (grey)
+    const fade = old ? ' stroke-opacity=".3"' : "";
+    if (Math.abs(fx(s.a)-fx(s.b)) < 1e-6 && Math.abs(fy(s.a)-fy(s.b)) < 1e-6){
+      if (s.kind!=="cyc") continue;
+      flush();
+      const col = grey ? "var(--c-d3d8de)" : colorBy==="tool" ? toolColor(s.tool) : KCOL.cyc;
+      out.push(`<circle cx="${toX(fx(s.b))}" cy="${toY(fy(s.b))}" r="2.6" fill="none" stroke="${col}" stroke-width="${state==="future" || old ? 1.2 : 1.4}"${fade}/>`);
+      continue;
+    }
+    if (s.rapid && !simRapids) continue;
+    if (s.sweep) continue;   // engraving: drawn as its rectangle
+    let col = colorBy==="tool" ? toolColor(s.tool) : KCOL[s.kind] || KCOL.feed;
+    let wdt = s.rapid ? 0.9 : 1.5, dash = s.rapid ? ' stroke-dasharray="3 3"' : "";
+    if (grey){ col = "var(--c-d3d8de)"; wdt = s.rapid ? .8 : 1.1; }
+    if (old){ wdt = s.rapid ? .7 : 1; dash += fade; }
+    if (state==="cur"){ col = "var(--c-d13438)"; wdt = 2.4; }
+    addLine(toX(fx(s.a)), toY(fy(s.a)), toX(fx(s.b)), toY(fy(s.b)), col, wdt, dash);
+    // a hole drilled along the view (a lathe's drill or tap on center): a small circle at the bottom
+    if (s.hole){
+      flush();
+      out.push(`<circle cx="${toX(fx(s.b))}" cy="${toY(fy(s.b))}" r="2.6" fill="var(--c-ffffff)" stroke="${grey ? "var(--c-d3d8de)" : colorBy==="tool" ? toolColor(s.tool) : KCOL.cyc}" stroke-width="1.3"${fade}/>`);
+    }
+  }
+  flush();
+  return { lines:out.join(""), band:band.join("") };
+}
 function drawViews(){
   const lathe = mtype()==="lathe", segs = EXEC.segs, v1 = $("v1");
-  if (simX){
+  if (simX || layout!=="wide"){   // the expanded view and the tall and phone layouts (js/layout.js) size the toolpath to its box
     const r = v1.getBoundingClientRect();
     v1.setAttribute("viewBox", `0 0 ${Math.max(120, Math.round(r.width))} ${Math.max(80, Math.round(r.height))}`);
   }
@@ -22,31 +101,40 @@ function drawViews(){
   const fx = lathe ? (p => p.z) : (p => p.x), fy = lathe ? (p => p.x/2) : (p => p.y);
   // which moves are done, current, or still to come
   let doneTo, curFrom;
-  if (simIdx!=null){ doneTo = simIdx; const st = EXEC.steps.find(s => s.s0 <= simIdx-1 && simIdx-1 < s.s1); curFrom = st ? st.s0 : simIdx; }
+  if (simIdx!=null){ doneTo = simIdx; const st = EXEC.steps[stepOfSeg(simIdx-1)]; curFrom = st ? st.s0 : simIdx; }
   else { const st = EXEC.steps[stepIndexFor(curLine)]; curFrom = st ? st.s0 : 0; doneTo = st ? st.s1 : 0; }
+  // Out of sight (the phone's Code tab, a folded section): only the position is shown, the drawing waits until it's seen
+  if (!v1.getClientRects().length){
+    const { at, part } = simAt(segs, doneTo);
+    drawSimPos(doneTo > 0 || part ? at : null, lathe); drawPlayButtons();
+    if ($("tl").getClientRects().length) drawTimeline(EXEC.steps, lathe);
+    return;
+  }
   const [ , , width, height] = v1.getAttribute("viewBox").split(" ").map(Number);
   // The view fits the cutting moves: rapids far from the part (a home return to X20. Z20.) would shrink it to a dot,
   // so they're drawn but left out of the fit and run off the edge. Zoom and pan (VIEWWIN) replace the fit.
-  const cut = segs.filter(s => !s.rapid);
-  const pts = (cut.length ? cut : segs).flatMap(s => [s.a, s.b]);
+  // Worked out once per run of the program (and machine type), not on every frame of the simulation
+  const FC = EXEC.fitCache?.segs===segs && EXEC.fitCache.lathe===lathe ? EXEC.fitCache : (EXEC.fitCache = { segs, lathe });
+  const pts = FC.pts || (FC.pts = (() => { const cut = segs.filter(s => !s.rapid); return (cut.length ? cut : segs).flatMap(s => [s.a, s.b]); })());
   // G107: the unrolled cylinder, one rectangle per span, from the origin across X and one turn (π × diameter) up Y.
   // With Q0 the diameter is a machine setting, so the turn's height isn't known: the top is left open.
-  const wrapR = lathe ? [] : (EXEC.wraps || []).map(wp => {
+  const wrapR = FC.wrapR || (FC.wrapR = lathe ? [] : (EXEC.wraps || []).map(wp => {
     const ss = segs.slice(wp.s0, wp.s1).filter(s => !s.rapid); if (!ss.length) return null;
     const xs = ss.flatMap(s => [s.a.x, s.b.x]), ys = ss.flatMap(s => [s.a.y, s.b.y]), turn = wp.d > 0 ? Math.PI*wp.d : null;
     const down = Math.max(...ys) <= 1e-9 && Math.min(...ys) < 0;
     const ya = turn!=null ? (down ? -turn : 0) : Math.min(0, ...ys), yb = turn!=null ? (down ? 0 : turn) : Math.max(0, ...ys);
     return { ...wp, xa:Math.min(0, ...xs), xb:Math.max(0, ...xs), ya, yb, turn };
-  }).filter(Boolean);
-  wrapR.forEach(r => { if (r.turn!=null) pts.push({ x:r.xa, y:r.ya, z:0 }, { x:r.xb, y:r.yb, z:0 }); });
+  }).filter(Boolean));
+  if (!FC.wrapped){ FC.wrapped = true; wrapR.forEach(r => { if (r.turn!=null) pts.push({ x:r.xa, y:r.ya, z:0 }, { x:r.xb, y:r.yb, z:0 }); }); }
   if (!pts.length){   // nothing moves yet (a new program): clear the toolpath, timeline and position
-    v1.innerHTML = ""; $("tleg").innerHTML = ""; $("s-pos").textContent = "No moves yet";
+    v1.innerHTML = ""; v1._tp = null; $("tleg").innerHTML = ""; $("s-pos").textContent = $("pp-pos").textContent = "No moves yet";
     $("tlsvg").innerHTML = $("tlgrid").innerHTML = ""; $("tlnow").textContent = ""; tlSteps = []; return; }
   const win = VIEWWIN && VIEWWIN.doc===doc && VIEWWIN.lathe===lathe ? VIEWWIN : null, pad = win ? 0 : 12;
   let x0, x1, y0, y1;
   if (win) ({ x0, x1, y0, y1 } = win);
   else {
-    x0 = minOf(pts, fx); x1 = maxOf(pts, fx); y0 = minOf(pts, fy); y1 = maxOf(pts, fy);
+    FC.box ||= [minOf(pts, fx), maxOf(pts, fx), minOf(pts, fy), maxOf(pts, fy)];
+    [x0, x1, y0, y1] = FC.box;
     if (x1-x0 < 1e-6){ x0 -= .5; x1 += .5; } if (y1-y0 < 1e-6){ y0 -= .5; y1 += .5; }
   }
   $("vz-fit").classList.toggle("on", !!win);
@@ -54,71 +142,39 @@ function drawViews(){
   const ox = (width - (x1-x0)*k)/2, oy = (height - (y1-y0)*k)/2;
   const toX = v => (ox + (v-x0)*k).toFixed(1), toY = v => (height - oy - (v-y0)*k).toFixed(1);
   VIEWT = { x0, y0, k, ox, oy, W:width, H:height, lathe };
-  let svg = "";
-  if (lathe && 0 >= y0 && 0 <= y1) {
-    svg += `<line x1="4" x2="${width-4}" y1="${toY(0)}" y2="${toY(0)}" stroke="var(--c-b9c2cf)" stroke-dasharray="2 3" stroke-width=".8"/>`;
+  // The tool whose moves are cut now: with Show › Earlier tools faded or hidden, the moves of the tools before it are
+  const curTool = segs[Math.max(0, Math.min(doneTo, segs.length) - 1)]?.tool;
+  // The drawing is kept between frames (see tpLayers): only the parts that changed are drawn again
+  const L = tpLayers(v1, [oid(segs), lathe, x0, y0, k, ox, oy, width, height, colorBy, simRapids, future, compBand, earlier, earlier==="normal" ? "" : curTool, document.documentElement.dataset.theme].map(String).join("|"));
+  const P = { segs, fx, fy, toX, toY, curTool };
+  if (L.fresh){
+    let st = "";
+    if (lathe && 0 >= y0 && 0 <= y1) st += `<line x1="4" x2="${width-4}" y1="${toY(0)}" y2="${toY(0)}" stroke="var(--c-b9c2cf)" stroke-dasharray="2 3" stroke-width=".8"/>`;
+    st += wrapR.map(r => {
+      const [a, b, c, d] = [[r.xa, r.ya], [r.xb, r.ya], [r.xb, r.yb], [r.xa, r.yb]].map(([x, y]) => [toX(x), toY(y)]);
+      const lab = r.turn!=null ? `Unrolled (G107): Ø${fmt4(r.d)}, one turn ${fmt4(r.turn)}` : `Unrolled (G107): diameter unknown (Q0: ${DIALECT.cylMap?.setting || "a setting"})`;
+      const sides = r.turn!=null ? `<polygon points="${[a, b, c, d].map(q => q.join(",")).join(" ")}" fill="var(--c-eef1f5)" stroke="var(--c-8a939e)" stroke-width="1" stroke-dasharray="5 3"/>`
+        : `<path d="M${d.join(",")} L${a.join(",")} L${b.join(",")} L${c.join(",")}" fill="none" stroke="var(--c-8a939e)" stroke-width="1" stroke-dasharray="5 3"/>`;
+      return `<g><title>${esc(lab + ". Y is the distance round the part; the A axis turns it.")}</title>${sides}<text x="${(+a[0] + 4).toFixed(1)}" y="${(+a[1] - 5).toFixed(1)}" font-size="10" fill="var(--c-5b6470)" font-family="Segoe UI,sans-serif">${esc(lab)}</text></g>`;
+    }).join("");
+    L.under.innerHTML = st;
+    // The parts of the moves out to a sharp corner that a ,C or ,R cuts off: grey and dashed, under the path
+    L.ghost.innerHTML = (EXEC.ghosts || []).map(s => `<line x1="${toX(fx(s.a))}" y1="${toY(fy(s.a))}" x2="${toX(fx(s.b))}" y2="${toY(fy(s.b))}" stroke="var(--c-a9b1bc)" stroke-width="1" stroke-dasharray="3 2" stroke-linecap="round"/>`).join("");
   }
-  const layers = [[], [], []], band = [];
-  // Moves one after another drawn the same way go into one <path>: a long program has tens of thousands of moves,
-  // and one <line> each made every redraw (each step of the simulation) slow.
-  const runs = [null, null, null];
-  const flush = n => {
-    const r = runs[n];
-    if (r){
-      layers[n].push(`<path d="${r.d}" fill="none" stroke="${r.col}" stroke-width="${r.wdt}"${r.dash} stroke-linecap="round" stroke-linejoin="round"/>`);
-      runs[n] = null;
-    }
-  };
-  const addLine = (n, x1, y1, x2, y2, col, wdt, dash) => {
-    let r = runs[n];
-    if (r && (r.col!==col || r.wdt!==wdt || r.dash!==dash || r.parts > 4000)){ flush(n); r = null; }
-    if (!r) r = runs[n] = { d:"", col, wdt, dash, end:"", parts:0 };
-    r.d += (r.end===x1 + " " + y1 ? "" : "M" + x1 + " " + y1) + "L" + x2 + " " + y2; r.end = x2 + " " + y2; r.parts++;
-  };
-  segs.forEach((s, i) => {
-    // Cutter comp: a grey band beside the move, on the side the tool's centre is on. Its width is fixed on screen,
-    // since the cutter's radius is in the offset table, not the program.
-    if (s.comp && compBand && !(i >= doneTo && future==="hide")){
-      const ax = +toX(fx(s.a)), ay = +toY(fy(s.a)), bx = +toX(fx(s.b)), by = +toY(fy(s.b)), L = Math.hypot(bx - ax, by - ay);
-      if (L > 0.01){ const o = (s.comp==="L" ? 1 : -1)*3.5, nx = (by - ay)/L*o, ny = -(bx - ax)/L*o;
-        band.push(`<line x1="${(ax+nx).toFixed(1)}" y1="${(ay+ny).toFixed(1)}" x2="${(bx+nx).toFixed(1)}" y2="${(by+ny).toFixed(1)}" stroke="var(--c-8a939e)" stroke-opacity="${i >= doneTo && future==="grey" ? .14 : .32}" stroke-width="6"/>`); }
-    }
-    if (Math.abs(fx(s.a)-fx(s.b)) < 1e-6 && Math.abs(fy(s.a)-fy(s.b)) < 1e-6){
-      if (s.kind==="cyc") flush(i < doneTo ? 1 : 0);
-      if (s.kind==="cyc" && i < doneTo) layers[1].push(`<circle cx="${toX(fx(s.b))}" cy="${toY(fy(s.b))}" r="2.6" fill="none" stroke="${colorBy==="tool" ? toolColor(s.tool) : KCOL.cyc}" stroke-width="1.4"/>`);
-      else if (s.kind==="cyc" && future!=="hide") layers[0].push(`<circle cx="${toX(fx(s.b))}" cy="${toY(fy(s.b))}" r="2.6" fill="none" stroke="${future==="grey" ? "var(--c-d3d8de)" : KCOL.cyc}" stroke-width="1.2"/>`);
-      return;
-    }
-    if (s.rapid && !simRapids) return;
-    if (s.sweep) return;   // engraving: drawn as its rectangle
-    const state = i >= doneTo ? "future" : i >= curFrom ? "cur" : "done";
-    if (state==="future" && future==="hide") return;
-    let col = colorBy==="tool" ? toolColor(s.tool) : KCOL[s.kind] || KCOL.feed;
-    let wdt = s.rapid ? 0.9 : 1.5, dash = s.rapid ? ' stroke-dasharray="3 3"' : "";
-    if (state==="future" && future==="grey"){ col = "var(--c-d3d8de)"; wdt = s.rapid ? .8 : 1.1; }
-    if (state==="cur"){ col = "var(--c-d13438)"; wdt = 2.4; }
-    const ly = state==="future" ? 0 : state==="cur" ? 2 : 1;
-    addLine(ly, toX(fx(s.a)), toY(fy(s.a)), toX(fx(s.b)), toY(fy(s.b)), col, wdt, dash);
-    // a hole drilled along the view (a lathe's drill or tap on center): a small circle at the bottom
-    if (s.hole){
-      const hl = state==="future" ? 0 : 1;
-      flush(hl);
-      layers[hl].push(`<circle cx="${toX(fx(s.b))}" cy="${toY(fy(s.b))}" r="2.6" fill="var(--c-ffffff)" stroke="${state==="future" && future==="grey" ? "var(--c-d3d8de)" : colorBy==="tool" ? toolColor(s.tool) : KCOL.cyc}" stroke-width="1.3"/>`);
-    }
-  });
-  flush(0); flush(1); flush(2);
-  const wr = wrapR.map(r => {
-    const [a, b, c, d] = [[r.xa, r.ya], [r.xb, r.ya], [r.xb, r.yb], [r.xa, r.yb]].map(([x, y]) => [toX(x), toY(y)]);
-    const lab = r.turn!=null ? `Unrolled (G107): Ø${fmt4(r.d)}, one turn ${fmt4(r.turn)}` : `Unrolled (G107): diameter unknown (Q0: ${DIALECT.cylMap?.setting || "a setting"})`;
-    const sides = r.turn!=null ? `<polygon points="${[a, b, c, d].map(q => q.join(",")).join(" ")}" fill="var(--c-eef1f5)" stroke="var(--c-8a939e)" stroke-width="1" stroke-dasharray="5 3"/>`
-      : `<path d="M${d.join(",")} L${a.join(",")} L${b.join(",")} L${c.join(",")}" fill="none" stroke="var(--c-8a939e)" stroke-width="1" stroke-dasharray="5 3"/>`;
-    return `<g><title>${esc(lab + ". Y is the distance round the part; the A axis turns it.")}</title>${sides}<text x="${(+a[0] + 4).toFixed(1)}" y="${(+a[1] - 5).toFixed(1)}" font-size="10" fill="var(--c-5b6470)" font-family="Segoe UI,sans-serif">${esc(lab)}</text></g>`;
-  }).join("");
-  // The parts of the moves out to a sharp corner that a ,C or ,R cuts off: grey and dashed, under the path
-  const gh = (EXEC.ghosts || []).map(s => `<line x1="${toX(fx(s.a))}" y1="${toY(fy(s.a))}" x2="${toX(fx(s.b))}" y2="${toY(fy(s.b))}" stroke="var(--c-a9b1bc)" stroke-width="1" stroke-dasharray="3 2" stroke-linecap="round"/>`).join("");
+  // The moves still to come (from doneTo on) and the moves done (before curFrom), in chunks of TP_CHUNK moves: a chunk
+  // is drawn again only when the part of it that's done changes, so a frame of the simulation draws one or two chunks.
+  for (let c = 0, n = Math.ceil(segs.length/TP_CHUNK); c < n; c++){
+    const c0 = c*TP_CHUNK, c1 = Math.min(segs.length, c0 + TP_CHUNK);
+    const fFrom = Math.max(c0, doneTo), dTo = Math.min(c1, curFrom), fk = fFrom + "", dk = dTo + "";
+    if (L.f[c]!==fk){ L.f[c] = fk; tpChunk(L, "fut", c, fFrom < c1 && future!=="hide" ? tpMoves(P, fFrom, c1, "future") : null); }
+    if (L.d[c]!==dk){ L.d[c] = dk; tpChunk(L, "done", c, dTo > c0 ? tpMoves(P, c0, dTo, "done") : null); }
+  }
+  for (const c of Object.keys(L.f)) if (+c*TP_CHUNK >= segs.length){ delete L.f[c]; delete L.d[c]; tpChunk(L, "fut", +c, null); tpChunk(L, "done", +c, null); }
+  // What changes on every frame: the current line's moves, the engraving boxes, the tool and the alarm
+  let svg = "";
   // Engraving: one grey rectangle per G47 line (the letters aren't drawn), cut on the left, top and bottom. Its right end
   // is an estimate, so it fades out, unless the next line's start sets it. Cut: darker; to come: lighter; current: red edges.
-  const bx = (EXEC.boxes || []).map((b, n) => {
+  L.boxes.innerHTML = (EXEC.boxes || []).map((b, n) => {
     const state = b.s0 >= doneTo ? "future" : b.s0 >= curFrom ? "cur" : "done";
     if (state==="future" && future==="hide") return "";
     const fill = state==="future" ? (future==="grey" ? "var(--c-e6e9ed)" : "var(--c-d3d8de)") : "var(--c-b4bcc6)";
@@ -132,15 +188,13 @@ function drawViews(){
     return `<g>${grad}<title>${esc(tip)}</title>${outer}<polygon points="${sp.map(q => q.join(",")).join(" ")}" fill="${b.exact ? fill : `url(#eg${n})`}" fill-opacity=".8"/>`
       + `<path d="M${sp[1].join(",")} L${sp[0].join(",")} L${sp[3].join(",")} L${sp[2].join(",")}" fill="none" stroke="${edge}" stroke-width="${state==="cur" ? 1.8 : 1.1}" stroke-linejoin="round"/></g>`;
   }).join("");
-  svg += wr + band.join("") + gh + bx + layers.flat().join("");
-  let at = segs[Math.max(0, Math.min(doneTo, segs.length) - 1)];
+  if (doneTo > curFrom){ const m = tpMoves(P, curFrom, Math.min(doneTo, segs.length), "cur"); svg += m.band + m.lines; }
   // Playing in time: the move under way is drawn as far as the tool has got along it
-  const part = simIdx!=null && simPart && simPart.i===doneTo && doneTo < segs.length && simPart.f > 0 ? segs[doneTo] : null;
+  const { at, part } = simAt(segs, doneTo);
   if (part){
-    const f = simPart.f, q = { x:part.a.x + (part.b.x - part.a.x)*f, y:(part.a.y || 0) + ((part.b.y || 0) - (part.a.y || 0))*f, z:part.a.z + (part.b.z - part.a.z)*f };
+    const q = at.b;
     if (!part.sweep && (!part.rapid || simRapids) && (Math.abs(fx(part.a)-fx(q)) > 1e-9 || Math.abs(fy(part.a)-fy(q)) > 1e-9))
       svg += `<line x1="${toX(fx(part.a))}" y1="${toY(fy(part.a))}" x2="${toX(fx(q))}" y2="${toY(fy(q))}" stroke="var(--c-d13438)" stroke-width="2.4" stroke-linecap="round"${part.rapid ? ' stroke-dasharray="3 3"' : ""}/>`;
-    at = { ...part, b:q };
   }
   // Lathe tailstock, when the program uses it: a center pointing at the part, with ← (in), → (out) or ? (not set yet).
   if (lathe && EXEC.tailUsed){
@@ -161,7 +215,7 @@ function drawViews(){
     const q = EXEC.alarm.at, cx = +toX(fx(q)), cy = +toY(fy(q)), r = 7;
     svg += `<g><title>${esc("Alarm: " + EXEC.alarm.text)}</title><path d="M${cx-r} ${cy-r} L${cx+r} ${cy+r} M${cx+r} ${cy-r} L${cx-r} ${cy+r}" stroke="var(--c-ffffff)" stroke-width="6" stroke-linecap="round"/><path d="M${cx-r} ${cy-r} L${cx+r} ${cy+r} M${cx+r} ${cy-r} L${cx-r} ${cy+r}" stroke="var(--c-d13438)" stroke-width="3.2" stroke-linecap="round"/></g>`;
   }
-  v1.innerHTML = svg;
+  L.cur.innerHTML = svg;
   const tools = [...new Set(segs.map(s => s.tool))];
   $("tleg").innerHTML = colorBy==="tool"
     ? tools.map(t => `<span><i style="background:${toolColor(t)}"></i>${t}</span>`).join("") + `<span style="margin-left:auto;color:var(--c-888888)">${future==="grey"?"later moves greyed":future==="hide"?"later moves hidden":"all moves shown"}</span>`
@@ -169,14 +223,36 @@ function drawViews(){
   drawSimPos(doneTo > 0 || part ? at : null, lathe);
   // Only when it changes: WebKitGTK (Linux) drops a click whose text was replaced between the press and the release,
   // and this runs on every step of the simulation, so ⏸ couldn't be clicked while playing.
-  const pb = $("s-play"), pt = simTimer ? "⏸" : "▶"; if (pb.textContent!==pt) pb.textContent = pt;
-  $("s-play").classList.toggle("on", !!simTimer);
+  drawPlayButtons();
   drawTimeline(EXEC.steps, lathe);
+}
+function drawPlayButtons(){
+  for (const pb of [$("s-play"), $("pp-play")]){
+    const pt = simTimer ? "⏸" : "▶"; if (pb.textContent!==pt) pb.textContent = pt;
+    pb.classList.toggle("on", !!simTimer);
+  }
+}
+// Where the tool is: the end of the last move done, or part way along the move under way while playing in time
+function simAt(segs, doneTo){
+  const last = segs[Math.max(0, Math.min(doneTo, segs.length) - 1)];
+  const part = simIdx!=null && simPart && simPart.i===doneTo && doneTo < segs.length && simPart.f > 0 ? segs[doneTo] : null;
+  if (!part) return { at:last, part:null };
+  const f = simPart.f, q = { x:part.a.x + (part.b.x - part.a.x)*f, y:(part.a.y || 0) + ((part.b.y || 0) - (part.a.y || 0))*f, z:part.a.z + (part.b.z - part.a.z)*f };
+  return { at:{ ...part, b:q }, part };
+}
+// The step that made move i (steps run in order, so their moves do too): a binary search, since it runs every frame
+function stepOfSeg(i){
+  const st = EXEC.steps; if (i < 0 || !st.length) return -1;
+  let lo = 0, hi = st.length - 1;
+  while (lo < hi){ const m = (lo + hi + 1) >> 1; if (st[m].s0 <= i) lo = m; else hi = m - 1; }
+  while (lo >= 0 && !(st[lo].s0 <= i && i < st[lo].s1)) lo--;
+  return lo;
 }
 
 /* Toolpath zoom and pan. VIEWWIN is the part of the drawing shown (in program units), or null to fit the cutting
    moves. It belongs to the program it was set on, so another tab or a newly opened file starts fitted.
-   Drag pans, the wheel zooms about the pointer, Shift+drag (or ⬚ then drag) zooms to a box, double-click fits. */
+   Drag pans, the wheel zooms about the pointer, Shift+drag (or ⬚ then drag) zooms to a box, double-click fits.
+   On a touch screen one finger pans and two fingers pinch to zoom. */
 function viewVisible(){   // the whole drawing area in program units
   const t = VIEWT; if (!t) return null;
   const wx = sx => t.x0 + (sx - t.ox)/t.k, wy = sy => t.y0 + (t.H - t.oy - sy)/t.k;
@@ -203,13 +279,38 @@ function setBoxMode(on){
     return { sx:p.x, sy:p.y };
   };
   const world = q => { const t = VIEWT; return { x: t.x0 + (q.sx - t.ox)/t.k, y: t.y0 + (t.H - t.oy - q.sy)/t.k }; };
-  let drag = null;
+  let drag = null, pinch = null;
+  // Two fingers pinch to zoom, about the point between them, and pan as they move together
+  const touches = new Map();
+  const pinchMid = () => { const [a, b] = [...touches.values()]; return { sx:(a.sx+b.sx)/2, sy:(a.sy+b.sy)/2, d:Math.hypot(a.sx-b.sx, a.sy-b.sy) }; };
+  v1.addEventListener("pointerdown", e => {
+    if (e.pointerType!=="touch" || !VIEWT) return;
+    const q = svgPt(e); if (q) touches.set(e.pointerId, q);
+    if (touches.size===2){
+      drag = null; v1.classList.remove("panning");
+      const m = pinchMid(); pinch = { m0:m, v0:viewVisible(), t0:{ ...VIEWT } };
+    }
+  }, true);
+  v1.addEventListener("pointermove", e => {
+    if (!touches.has(e.pointerId)) return;
+    const q = svgPt(e); if (q) touches.set(e.pointerId, q);
+    if (!pinch || touches.size < 2) return;
+    e.stopImmediatePropagation();
+    const m = pinchMid(), { m0, v0, t0 } = pinch, f = Math.max(0.05, Math.min(50, m.d / Math.max(m0.d, 1))), k = t0.k * f;
+    const W = { x:t0.x0 + (m0.sx - t0.ox)/t0.k, y:t0.y0 + (t0.H - t0.oy - m0.sy)/t0.k };   // the point the fingers started on
+    const dx = (m.sx - m0.sx)/k, dy = (m.sy - m0.sy)/k;
+    VIEWWIN = { x0:W.x - (W.x - v0.x0)/f - dx, x1:W.x + (v0.x1 - W.x)/f - dx, y0:W.y - (W.y - v0.y0)/f + dy, y1:W.y + (v0.y1 - W.y)/f + dy, doc, lathe:t0.lathe };
+    drawViews();
+  }, true);
+  const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  v1.addEventListener("pointerup", lift, true);
+  v1.addEventListener("pointercancel", lift, true);
   v1.addEventListener("wheel", e => {
     if (!VIEWT) return; e.preventDefault();
     const q = svgPt(e); if (q) zoomView(e.deltaY < 0 ? 1.25 : 0.8, world(q));
   }, { passive:false });
   v1.addEventListener("pointerdown", e => {
-    if (e.button!==0 || !VIEWT) return;
+    if (e.button!==0 || !VIEWT || pinch) return;
     const q = svgPt(e); if (!q) return;
     e.preventDefault(); v1.setPointerCapture(e.pointerId);
     drag = { box: boxMode || e.shiftKey, q0:q, v0:viewVisible(), t0:{ ...VIEWT }, moved:false };
@@ -281,6 +382,9 @@ function drawSimPos(at, lathe){
       return nt && !alarmReached() ? `<span class="snote" title="${esc(nt.text)}.">${esc(nt.short || nt.text)}</span>` : "";
     })()
     + (alarmReached() ? `<span class="alarm" title="${esc(EXEC.alarm.text)} The lines after it don't run.">${EXEC.alarm.short ? `Alarm: ${esc(EXEC.alarm.short)}` : EXEC.alarm.nest ? `Alarm${EXEC.alarm.code ? " " + esc(EXEC.alarm.code.split(" ")[0]) : ""}: calls nested too deep` : `Alarm: ${esc(EXEC.alarm.code)} ${esc((EXEC.alarm.label || "").toLowerCase())} not on this machine`}</span>` : "");
+  // The phone's play strip (js/layout.js): where the program is, in two short lines
+  $("pp-pos").innerHTML = (alarmReached() ? `<span class="alarm">Alarm</span> ` : stop ? `<span class="stop">${stop}</span> ` : "")
+    + `${n ? esc(n) + " · " : ""}Line ${curLine+1}<br>` + ax.map(([a, v]) => a + f(v)).join(" ");
 }
 let tlSteps = [], tlShift = 0; const SLOT = 18;
 /* What the timeline plots, per machine type (RULES.machineTypes[type].timeline, the first is the default):
@@ -637,8 +741,8 @@ function simLineFollow(){ simFollow(stepAtSeg(simIdx)); }
 function stepAtSeg(idx){
   const st = EXEC.steps;
   if (idx <= 0) return 0;
-  for (let k = 0; k < st.length; k++) if (st[k].s0 <= idx-1 && idx-1 < st[k].s1) return k;
-  return st.length - 1;
+  const k = stepOfSeg(idx-1);
+  return k < 0 ? st.length - 1 : k;
 }
 // The editor row that shows step st (see simKey).
 function simRowKey(st){
@@ -702,7 +806,7 @@ function playSim(){
   // reached along it. A pause keeps the move under way; anything else that moves the tool starts its move afresh.
   const segs = EXEC.segs, tAt = EXEC.time?.tAt;
   let clock = tAt ? tAt[simIdx] + (simPart && simPart.i===simIdx && simIdx < segs.length ? simPart.f*(segs[simIdx].t || 0) : 0) : 0;
-  let last = Date.now();
+  let last = Date.now(), drawAt = 0;
   simTimer = setInterval(() => {
     const now = Date.now(), dt = Math.min(0.25, (now - last)/1000), sp = simSpeed(); last = now;
     let to;
@@ -722,7 +826,11 @@ function playSim(){
     simIdx = to;
     simPart = to < segs.length && tAt && segs[to].t > 0 ? { i:to, f:Math.max(0, Math.min(1, (clock - tAt[to])/segs[to].t)) } : null;
     if (simIdx >= segs.length){ simPart = null; return simFinish(); }
+    // A slow computer draws fewer frames rather than falling behind: the program's clock keeps real time, and a frame
+    // waits until the last one's drawing time has passed again, so drawing takes at most about half the time.
+    const t0 = performance.now(); if (t0 < drawAt) return;
     simLineFollow();
+    const took = performance.now() - t0; drawAt = took > 40 ? t0 + took*2 : 0;
   }, 50);
   render(); setMsg("Playing. Space pauses, → steps one line.");
 }
@@ -782,13 +890,19 @@ function setSimX(on){
   const panel = $("simpanel"), v1 = $("v1");
   $("main").classList.toggle("simx", on);
   if (on) $("simbig").appendChild(panel);
-  else { $("side").prepend(panel); v1.setAttribute("viewBox", "0 0 278 128"); v1.setAttribute("height", "128"); }
-  if (on) v1.removeAttribute("height");
+  else $("side").prepend(panel);
+  sizeV1();
   $("s-big").setAttribute("aria-pressed", on);
   $("s-big").firstElementChild.textContent = on ? "⤡" : "⤢";
   $("s-big").title = on ? "Back to the normal view (Ctrl+Shift+E)" : "Expanded simulation view (Ctrl+Shift+E)";
   render(); scrollToLn(ed.querySelector(`.ln[data-key="m${curLine}"]`));
   setMsg(on ? "Expanded view. Ctrl+Shift+E or the Simulation button goes back." : "");
+}
+// The toolpath's size: fixed in the side column, the size of its box in the expanded view and the tall and phone layouts
+function sizeV1(){
+  const v1 = $("v1");
+  if (simX || layout!=="wide") v1.removeAttribute("height");
+  else { v1.setAttribute("viewBox", "0 0 278 128"); v1.setAttribute("height", "128"); }
 }
 $("s-opt").onclick = () => setSimOpt(!simOpt);
 $("s-bd").onclick = () => setSimBD(!simBD);
@@ -801,12 +915,12 @@ function setFuture(f){
 // The toolpath's Show button opens the toolpath settings (TOOLPATH_ITEMS in js/menus.js). It's highlighted while
 // something is left out of the drawing (rapids or the moves still to come), so a part-drawn toolpath isn't a surprise.
 function showButtonState(){
-  const b = $("s-show"), off = [!simRapids && "rapid moves", future==="hide" && "moves after the selected line"].filter(Boolean);
+  const b = $("s-show"), off = [!simRapids && "rapid moves", future==="hide" && "moves after the selected line", earlier==="hide" && "earlier tools' moves"].filter(Boolean);
   b.classList.toggle("on", off.length > 0);
   b.title = "What the toolpath shows" + (off.length ? `. Hidden now: ${off.join(" and ")}` : ": rapid moves, moves after the selected line, cutter comp side, colours");
 }
 $("s-show").onclick = e => popMenu(e.currentTarget, TOOLPATH_ITEMS);
-window.addEventListener("resize", () => { if (simX && activeTab >= 0) drawViews(); });
+window.addEventListener("resize", () => { if ((simX || layout!=="wide") && activeTab >= 0) drawViews(); });
 
 $("probs-l").addEventListener("mousedown", e => {
   const r = e.target.closest(".pr");
