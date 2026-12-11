@@ -68,6 +68,7 @@ CI fails if `src/ui/data.js` or the golden files are out of date. See [building.
 | A menu item or a keyboard shortcut | `MENUS` and the `keydown` handler in [`src/ui/js/menus.js`](../src/ui/js/menus.js) |
 | Typing, Enter, Backspace on a line | `onLineInput()`, `onLineKey()`, `commitLine()` in `editor.js` |
 | Undo, paste, copy, line selection, the right-click menu, N numbers | [`src/ui/js/editor-edit.js`](../src/ui/js/editor-edit.js) |
+| The tall and phone layouts (window width breakpoints, folding sections, the phone's tab bar, play strip and ☰ menu) | [`src/ui/js/layout.js`](../src/ui/js/layout.js), `css/layout.css` |
 | The Renumber dialog (selected lines and the whole program) | [`src/ui/js/renumber.js`](../src/ui/js/renumber.js), `css/renumber.css` |
 | The status bar, the info line, the active modes and variables panels | [`src/ui/js/editor-panels.js`](../src/ui/js/editor-panels.js) |
 | Folding long runs of moves | [`src/ui/js/editor-fold.js`](../src/ui/js/editor-fold.js) |

@@ -14,7 +14,7 @@ function stepIndexFor(li){
 }
 function drawViews(){
   const lathe = mtype()==="lathe", segs = EXEC.segs, v1 = $("v1");
-  if (simX){
+  if (simX || layout!=="wide"){   // the expanded view and the tall and phone layouts (js/layout.js) size the toolpath to its box
     const r = v1.getBoundingClientRect();
     v1.setAttribute("viewBox", `0 0 ${Math.max(120, Math.round(r.width))} ${Math.max(80, Math.round(r.height))}`);
   }
@@ -40,7 +40,7 @@ function drawViews(){
   }).filter(Boolean);
   wrapR.forEach(r => { if (r.turn!=null) pts.push({ x:r.xa, y:r.ya, z:0 }, { x:r.xb, y:r.yb, z:0 }); });
   if (!pts.length){   // nothing moves yet (a new program): clear the toolpath, timeline and position
-    v1.innerHTML = ""; $("tleg").innerHTML = ""; $("s-pos").textContent = "No moves yet";
+    v1.innerHTML = ""; $("tleg").innerHTML = ""; $("s-pos").textContent = $("pp-pos").textContent = "No moves yet";
     $("tlsvg").innerHTML = $("tlgrid").innerHTML = ""; $("tlnow").textContent = ""; tlSteps = []; return; }
   const win = VIEWWIN && VIEWWIN.doc===doc && VIEWWIN.lathe===lathe ? VIEWWIN : null, pad = win ? 0 : 12;
   let x0, x1, y0, y1;
@@ -169,8 +169,10 @@ function drawViews(){
   drawSimPos(doneTo > 0 || part ? at : null, lathe);
   // Only when it changes: WebKitGTK (Linux) drops a click whose text was replaced between the press and the release,
   // and this runs on every step of the simulation, so ⏸ couldn't be clicked while playing.
-  const pb = $("s-play"), pt = simTimer ? "⏸" : "▶"; if (pb.textContent!==pt) pb.textContent = pt;
-  $("s-play").classList.toggle("on", !!simTimer);
+  for (const pb of [$("s-play"), $("pp-play")]){
+    const pt = simTimer ? "⏸" : "▶"; if (pb.textContent!==pt) pb.textContent = pt;
+    pb.classList.toggle("on", !!simTimer);
+  }
   drawTimeline(EXEC.steps, lathe);
 }
 
@@ -281,6 +283,9 @@ function drawSimPos(at, lathe){
       return nt && !alarmReached() ? `<span class="snote" title="${esc(nt.text)}.">${esc(nt.short || nt.text)}</span>` : "";
     })()
     + (alarmReached() ? `<span class="alarm" title="${esc(EXEC.alarm.text)} The lines after it don't run.">${EXEC.alarm.short ? `Alarm: ${esc(EXEC.alarm.short)}` : EXEC.alarm.nest ? `Alarm${EXEC.alarm.code ? " " + esc(EXEC.alarm.code.split(" ")[0]) : ""}: calls nested too deep` : `Alarm: ${esc(EXEC.alarm.code)} ${esc((EXEC.alarm.label || "").toLowerCase())} not on this machine`}</span>` : "");
+  // The phone's play strip (js/layout.js): where the program is, in two short lines
+  $("pp-pos").innerHTML = (alarmReached() ? `<span class="alarm">Alarm</span> ` : stop ? `<span class="stop">${stop}</span> ` : "")
+    + `${n ? esc(n) + " · " : ""}Line ${curLine+1}<br>` + ax.map(([a, v]) => a + f(v)).join(" ");
 }
 let tlSteps = [], tlShift = 0; const SLOT = 18;
 /* What the timeline plots, per machine type (RULES.machineTypes[type].timeline, the first is the default):
@@ -782,13 +787,19 @@ function setSimX(on){
   const panel = $("simpanel"), v1 = $("v1");
   $("main").classList.toggle("simx", on);
   if (on) $("simbig").appendChild(panel);
-  else { $("side").prepend(panel); v1.setAttribute("viewBox", "0 0 278 128"); v1.setAttribute("height", "128"); }
-  if (on) v1.removeAttribute("height");
+  else $("side").prepend(panel);
+  sizeV1();
   $("s-big").setAttribute("aria-pressed", on);
   $("s-big").firstElementChild.textContent = on ? "⤡" : "⤢";
   $("s-big").title = on ? "Back to the normal view (Ctrl+Shift+E)" : "Expanded simulation view (Ctrl+Shift+E)";
   render(); scrollToLn(ed.querySelector(`.ln[data-key="m${curLine}"]`));
   setMsg(on ? "Expanded view. Ctrl+Shift+E or the Simulation button goes back." : "");
+}
+// The toolpath's size: fixed in the side column, the size of its box in the expanded view and the tall and phone layouts
+function sizeV1(){
+  const v1 = $("v1");
+  if (simX || layout!=="wide") v1.removeAttribute("height");
+  else { v1.setAttribute("viewBox", "0 0 278 128"); v1.setAttribute("height", "128"); }
 }
 $("s-opt").onclick = () => setSimOpt(!simOpt);
 $("s-bd").onclick = () => setSimBD(!simBD);
@@ -806,7 +817,7 @@ function showButtonState(){
   b.title = "What the toolpath shows" + (off.length ? `. Hidden now: ${off.join(" and ")}` : ": rapid moves, moves after the selected line, cutter comp side, colours");
 }
 $("s-show").onclick = e => popMenu(e.currentTarget, TOOLPATH_ITEMS);
-window.addEventListener("resize", () => { if (simX && activeTab >= 0) drawViews(); });
+window.addEventListener("resize", () => { if ((simX || layout!=="wide") && activeTab >= 0) drawViews(); });
 
 $("probs-l").addEventListener("mousedown", e => {
   const r = e.target.closest(".pr");

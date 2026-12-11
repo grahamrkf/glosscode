@@ -1,0 +1,79 @@
+/* Tall and phone layouts (js/layout.js picks them by the window's width) */
+.mburger{display:none}
+.pplay,.ptabs{display:none}
+.panel .h .msum{display:none}
+
+/* Tall: the side column moves under the code. Toolpath and Timeline side by side, Active modes below them. */
+.lay-tall .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.lay-tall .edwrap{grid-column:1;grid-row:1;border-right:0}
+.lay-tall .side{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;max-height:58vh;overflow:auto;border-top:1px solid var(--c-d1d1d1)}
+.lay-tall #simpanel{grid-column:1;grid-row:1;border-right:1px solid var(--c-e5e5e5);min-width:0}
+.lay-tall #tlpanel{grid-column:2;grid-row:1;min-width:0}
+.lay-tall #modespanel{grid-column:1 / 3;grid-row:2}
+.lay-tall #infopanel{grid-column:1 / 3;grid-row:3}
+.lay-tall #v1{height:200px}
+.lay-tall .side .panel > .h{cursor:pointer;user-select:none}
+.lay-tall .side .panel > .h:first-child::before{content:"▾";color:var(--c-888888);font-size:10px;width:14px;flex:none}
+.lay-tall .side .panel > .h:first-child{justify-content:flex-start;gap:4px}
+.lay-tall .side .panel > .h:first-child > span:last-child:not(.msum),.lay-tall #tlpanel .h .tlmode{margin-left:auto}
+.lay-tall .side .panel.folded > .h:first-child::before{content:"▸"}
+.lay-tall .side .panel.folded > :not(.h:first-child){display:none}
+.lay-tall #modespanel.folded .h > span:not(.msum){display:none}
+.lay-tall #modespanel.folded .h .msum{display:block;margin-left:auto;font:12px var(--w-mono);color:var(--c-555555);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Expanded view when tall: the toolpath on top, the code under it, Timeline and Active modes at the bottom */
+.lay-tall .main.simx{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr) auto}
+.lay-tall .main.simx .simbig{grid-column:1;grid-row:1;border-right:0}
+.lay-tall .main.simx .edwrap{grid-column:1;grid-row:2}
+.lay-tall .main.simx .side{grid-column:1;grid-row:3;border-left:0}
+.lay-tall .main.simx #tlpanel{grid-column:1 / 3}
+.lay-tall .main.simx #simpanel > .h:first-child::before{content:none}
+.lay-tall .main.simx #v1{height:auto}
+
+/* Phone: one view at a time, a tab bar at the bottom, the menus under ☰ */
+.lay-phone .menubar .mi{display:none}
+.lay-phone .mburger{display:grid;place-items:center;width:40px;height:28px;font-size:19px;border-radius:4px;cursor:pointer;user-select:none}
+.lay-phone .mburger.open,.lay-phone .mburger:hover{background:var(--c-e3e3e3)}
+.lay-phone .pmenu{left:4px;width:min(300px,calc(100vw - 8px));min-width:0;max-height:calc(100vh - 140px);overflow:auto}
+.lay-phone .pmenu .it{padding:10px 12px 10px 6px;font-size:14px}
+.lay-phone .pmenu .pm-back{font-weight:600;border-bottom:1px solid var(--c-e5e5e5);border-radius:4px 4px 0 0;margin-bottom:2px}
+.lay-phone .simbtn,.lay-phone .status,.lay-phone .probs .phint,.lay-phone #infopanel{display:none!important}
+.lay-phone .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.lay-phone .side{max-height:none;border-top:0}
+.lay-phone .main.pt-code .side,.lay-phone .main:not(.pt-code) .edwrap{display:none}
+.lay-phone .main:not(.pt-code) .side{grid-row:1;display:flex;flex-direction:column;overflow:auto}
+.lay-phone .main.pt-sim #modespanel,.lay-phone .main.pt-modes #simpanel,.lay-phone .main.pt-modes #tlpanel{display:none}
+.lay-phone .main.pt-sim #simpanel{flex:1 0 auto;min-height:300px;border-right:0}
+.lay-phone .main.pt-sim .vbox{flex:1 1 0;min-height:0;display:flex}
+.lay-phone .main.pt-sim #v1{flex:1 1 0;min-height:0;height:auto}
+.lay-phone .main.pt-modes #modespanel{flex:1}
+.lay-phone .side .panel > .h{cursor:default}
+.lay-phone .side .panel > .h:first-child::before{content:none}
+.lay-phone .pplay{display:flex;align-items:center;gap:6px;flex:none;height:46px;padding:0 10px;background:var(--c-ffffff);border-top:1px solid var(--c-e5e5e5);font:12px/1.3 var(--w-mono);color:var(--c-333333)}
+.lay-phone .pplay.off{display:none}
+.lay-phone .pplay button{width:46px;height:36px;border:1px solid var(--c-d1d1d1);border-radius:6px;background:var(--c-ffffff);font-size:15px;color:var(--c-1b1b1b)}
+.lay-phone .pplay button.on{background:var(--c-e6f0fb);border-color:var(--c-0f6cbd);color:var(--c-0f6cbd)}
+.lay-phone .pplay .pppos{margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden}
+.lay-phone .pplay .alarm{color:var(--c-c42b1c);font:600 12px var(--w-ui)}
+.lay-phone .pplay .stop{color:var(--c-9a5b00);font:600 12px var(--w-ui)}
+.lay-phone .ptabs{display:flex;flex:none;height:54px;background:var(--c-fafafa);border-top:1px solid var(--c-d1d1d1)}
+.lay-phone .ptabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;font:11.5px var(--w-ui);color:var(--c-555555);cursor:pointer}
+.lay-phone .ptabs button b{font-size:17px;font-weight:400;line-height:1}
+.lay-phone .ptabs button[aria-pressed="true"]{color:var(--c-0f6cbd);box-shadow:inset 0 2px var(--c-0f6cbd)}
+.app.at-home .pplay,.app.at-home .ptabs{display:none}
+/* Beside on a phone: the subprogram under the program */
+.lay-phone .edsplit{flex-direction:column}
+.lay-phone .edsplit > .ed{flex:1 1 50%;min-height:0}
+.lay-phone .subpane{width:auto!important;min-width:0;flex:1 1 50%;min-height:0;border-left:0;border-top:2px solid var(--c-cdb8f5)}
+.lay-phone .sp-grip{display:none}
+
+/* Touch screens: bigger targets, and the zoom buttons always showing (there's no hover) */
+@media (pointer:coarse){
+  .simbar button,.simbar select{min-height:34px;min-width:38px}
+  .vzoom{opacity:1}
+  .vzoom button{min-width:32px;height:30px}
+  .menu .it{padding-top:9px;padding-bottom:9px}
+  .tabs{height:40px}
+}
+/* The home page: its side box goes under the program lists */
+.lay-tall .home{grid-template-columns:minmax(0,1fr)}
+.lay-phone .home{padding:18px 16px}

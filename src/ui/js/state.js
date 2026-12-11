@@ -42,6 +42,8 @@ for (const [name, key] of Object.entries({ fileName:"name", machineId:"machineId
     undoStack:"undoStack", redoStack:"redoStack", fileEob:"fileEob", docVer:"docVer", subPane:"subPane", backStack:"backStack" }))
   Object.defineProperty(globalThis, name, { get: () => (TABS[activeTab] || HOME)[key], set: v => { (TABS[activeTab] || HOME)[key] = v; } });
 let style = "words", showMode = "both";   // "both" (gloss above code) or "gc" (code only): View › Show gloss
+let layout = "wide";      // the window's layout, picked by its width in js/layout.js: "wide", "tall" or "phone"
+let layoutFold = new Set(["modes"]);   // the sections folded in the tall layout (toolpath, timeline, modes)
 let fileNums = false;   // View › File line numbers: the line's number in the file, in the left margin
 let colorBy = "motion", future = "grey";
 let view = [], lineState = [], editing = null;

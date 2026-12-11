@@ -9,11 +9,12 @@ function setShow(m){
   render(); saveViewPrefs();
 }
 // View › Show gloss, File line numbers and Run line count are kept in settings.json, so GlossCode opens the way it was left.
-const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums });
+const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums, fold:[...layoutFold] });
 window.loadViewPrefs = p => {
   if (typeof p.gloss==="boolean") showMode = p.gloss ? "both" : "gc";
   if (typeof p.fileNums==="boolean") fileNums = p.fileNums;
   if (typeof p.runNums==="boolean") runNums = p.runNums;
+  if (Array.isArray(p.fold)){ layoutFold = new Set(p.fold); if (typeof drawFolds==="function") drawFolds(); }
 };
 // Menu items: { label, fn, sc } runs fn; R(...) is one of a set of choices (a dot, only one is picked);
 // T(...) is an on/off setting (a tick box); { label, sub:[...] } opens a submenu; "-" a separator; { grp } a heading.
@@ -105,7 +106,7 @@ const MENUS = {
     "-",
     T("Optional stop (M01)", () => simOpt, () => setSimOpt(!simOpt)),
     T("Block delete (/)", () => simBD, () => setSimBD(!simBD)),
-    T("Expanded view", () => simX, () => setSimX(!simX), "Ctrl+Shift+E"),
+    { ...T("Expanded view", () => simX, () => setSimX(!simX), "Ctrl+Shift+E"), dis:() => layout==="phone" },   // a phone has its Simulation tab
     "-",
     { label:"Toolpath", sub:TOOLPATH_ITEMS }
   ],
@@ -203,7 +204,7 @@ $("app").addEventListener("keydown", e => {
   if (e.key==="F3"){ e.preventDefault(); findNext(e.shiftKey ? -1 : 1); return; }
   if (e.key==="F8"){ e.preventDefault(); if (editing && !commit()) return; nextProblem(e.shiftKey ? -1 : 1); return; }
   if (ctrl && e.shiftKey && k==="m"){ e.preventDefault(); toggleProblems(); return; }
-  if (ctrl && e.shiftKey && k==="e"){ e.preventDefault(); if (editing && !commit()) return; setSimX(!simX); return; }
+  if (ctrl && e.shiftKey && k==="e"){ e.preventDefault(); if (layout==="phone" || (editing && !commit())) return; setSimX(!simX); return; }
   if (ctrl && k==="o"){ e.preventDefault(); openDlg(); return; }
   if (ctrl && k==="s"){ e.preventDefault(); e.shiftKey ? saveAs() : save(); return; }
   if (editing || e.target===findq) return;

@@ -5,6 +5,7 @@
 // - the web app: every program in tests/cases/ and examples/ opened and saved unchanged comes back byte for
 //   byte (through the core in WebAssembly); one changed block changes only that block; Latin-1 stays Latin-1;
 //   the recent list reopens a file after a reload; settings and the subprogram library are kept; it starts offline
+// - the tall and phone layouts switch with the window's width: folding sections, the phone's tabs, play strip and ☰ menu
 // - the web app in a browser without the File System Access API: Open reads a copy, Save downloads one
 // Files are real FileSystemFileHandles in the browser's private file system (OPFS) handed to the app in place of
 // the file pickers, so they go through IndexedDB just as picked files do.
@@ -196,6 +197,40 @@ try {
     await page.locator('#home .ri[data-p="upload.nc"]').click();
     await page.waitForFunction(() => TABS.length===1);
     ok(true, "recent copy reopens");
+    await ctx.close();
+  }
+
+  /* Tall and phone layouts (js/layout.js): picked by the window's width, and back again */
+  {
+    const ctx = await newContext({ viewport:{ width:1100, height:800 } });
+    const page = await ctx.newPage(); watch(page, "layouts");
+    await page.goto(BASE + "try/");
+    await page.waitForFunction(() => typeof openSample==="function" && typeof layout!=="undefined");
+    await page.evaluate(() => openSample("POCKET_2X1.nc", "haas_vf2"));
+    await page.waitForFunction(() => activeTab >= 0);
+    const at = () => page.evaluate(() => ({ layout, vb:$("v1").getAttribute("viewBox"), tabs:!$("ptabs").hidden }));
+    ok((await at()).layout==="wide", "a wide window keeps the side column");
+    await page.setViewportSize({ width:700, height:1000 }); await page.waitForTimeout(200);
+    let s = await at();
+    ok(s.layout==="tall" && s.vb!=="0 0 278 128" && !s.tabs, "a narrow window puts the views under the code: " + JSON.stringify(s));
+    const fold = await page.evaluate(() => { $("tlpanel").querySelector(".h").click(); return $("tlpanel").classList.contains("folded") && layoutFold.has("timeline"); });
+    ok(fold, "a section's header folds it");
+    await page.setViewportSize({ width:390, height:844 }); await page.waitForTimeout(200);
+    s = await at();
+    ok(s.layout==="phone" && s.tabs, "a phone-sized window gets the tab bar");
+    ok(await page.locator("#side").isHidden() && await page.locator("#ed").isVisible(), "phone: the Code tab shows the code only");
+    await page.locator('#ptabs [data-pt="sim"]').click();
+    ok(await page.locator("#v1").isVisible() && await page.locator("#tlsvg").isVisible() && await page.locator("#ed").isHidden(), "phone: the Simulation tab shows the toolpath and the timeline");
+    await page.locator('#ptabs [data-pt="code"]').click();
+    const ln = await page.evaluate(() => curLine);
+    await page.locator("#pp-fwd").click();
+    ok(await page.evaluate(n => curLine > n, ln), "phone: the play strip steps the program");
+    await page.locator("#mburger").click(); await page.locator('.pmenu [data-m="View"]').click();
+    await page.locator(".pmenu .it", { hasText:"Show gloss" }).click();
+    ok(await page.evaluate(() => showMode==="gc" && !document.querySelector(".pmenu")), "phone: the ☰ menu runs an item and closes");
+    await page.setViewportSize({ width:1100, height:800 }); await page.waitForTimeout(200);
+    s = await at();
+    ok(s.layout==="wide" && s.vb==="0 0 278 128" && !s.tabs, "back to wide: the side column again");
     await ctx.close();
   }
 } catch (e) {

@@ -79,6 +79,9 @@ function drawModes(){
     }).join(" ");
     return `<span class="lb">${isNew ? '<span class="new">●</span> ' : ""}${lb}</span><span class="cd">${esc(code || "not set")}</span><span class="ew"${isNew?' style="color:var(--c-d13438)"':""}>${en}</span>`;
   }).join("");
+  // the codes in one line, shown beside the header when the section is folded in the tall layout
+  const sum = [...$("modes").querySelectorAll(".cd")].map(e => e.textContent).filter(t => t!=="not set").join(" ");
+  $("mh").insertAdjacentHTML("beforeend", `<span class="msum">${esc(sum)}</span>`);
   drawVarPanel();
 }
 /* Variables, under Active modes: every variable the program sets or reads (Fanuc-style #1-#999, Okuma V and named
