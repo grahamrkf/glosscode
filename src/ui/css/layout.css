@@ -38,7 +38,7 @@
 .lay-phone .pmenu .pm-back{font-weight:600;border-bottom:1px solid var(--c-e5e5e5);border-radius:4px 4px 0 0;margin-bottom:2px}
 .lay-phone .simbtn,.lay-phone .status,.lay-phone .probs .phint,.lay-phone #infopanel{display:none!important}
 .lay-phone .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.lay-phone .side{max-height:none;border-top:0}
+.lay-phone .side{max-height:none;border-top:0;align-items:stretch}
 .lay-phone .main.pt-code .side,.lay-phone .main:not(.pt-code) .edwrap{display:none}
 .lay-phone .main:not(.pt-code) .side{grid-row:1;display:flex;flex-direction:column;overflow:auto}
 .lay-phone .main.pt-sim #modespanel,.lay-phone .main.pt-modes #simpanel,.lay-phone .main.pt-modes #tlpanel{display:none}
