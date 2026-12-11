@@ -1,0 +1,39 @@
+/* The Renumber dialog (js/renumber.js): selected lines, or the whole program with a preview beside the options */
+.rnd{width:560px;height:auto;max-height:96%}
+.rnd .rbody{background:var(--c-ffffff);padding:14px 18px 12px;display:flex;flex-direction:column;gap:10px;color:var(--c-1b1b1b);overflow:auto;min-height:0}
+.rnd .rsub{color:var(--c-666666);font-size:12px}
+.rnd fieldset{border:1px solid var(--c-e5e5e5);border-radius:6px;padding:8px 12px 10px;margin:0;display:flex;flex-direction:column;gap:7px;min-width:0}
+.rnd legend{padding:0 4px;color:var(--c-555555);font-size:11.5px}
+.rnd label{display:flex;align-items:center;gap:7px}
+.rnd .hint{color:var(--c-777777);font-size:11.5px;margin:-4px 0 0 22px}
+.rnd .hint:empty{display:none}
+.rnd .hint.flat{margin:0}
+.rnd input[type=text]{width:58px;font:12.5px var(--w-mono);border:1px solid var(--c-d1d1d1);border-radius:4px;padding:3px 6px;background:var(--c-ffffff);color:var(--c-1b1b1b)}
+.rnd select{font:12.5px var(--w-ui);border:1px solid var(--c-d1d1d1);border-radius:4px;padding:2px 4px;background:var(--c-ffffff);color:var(--c-1b1b1b)}
+.rnd select:disabled,.rnd input:disabled{opacity:.5}
+.rnd #rn-state.warn{background:var(--c-fff4e0);border:1px solid var(--c-f2c26b);border-radius:6px;padding:8px 10px;color:var(--c-6b4300);line-height:1.4}
+.rnd #rn-state.ok{color:var(--c-107c10)}
+.rnd table{border-collapse:collapse;width:100%;font-size:12px}
+.rnd th{text-align:left;font-weight:400;color:var(--c-666666);border-bottom:1px solid var(--c-e5e5e5);padding:3px 6px}
+.rnd td{padding:3px 6px;border-bottom:1px solid var(--c-f0f0f0);font-family:var(--w-mono);font-size:12px;white-space:nowrap}
+.rnd td.ui{font-family:var(--w-ui)}
+.rnd td.old,.rnd span.old{color:var(--c-999999)}
+.rnd tr.ov td{background:var(--c-fff1dc)}
+.rnd tr.ov td.res{color:var(--c-a15c00)}
+.rnd .rnsel{max-height:260px;overflow:auto}
+.rnd .foot2{display:flex;gap:8px;justify-content:flex-end;padding:10px 12px;border-top:1px solid var(--c-e5e5e5);background:var(--c-f3f3f3)}
+.rnd .foot2 .btn{min-width:90px}
+.rnd .foot2 .btn:disabled{opacity:.5;cursor:default}
+.rnd .foot2 .sp{flex:1;color:var(--c-666666);font-size:12px;align-self:center}
+.rnd2{width:880px}
+.rnd2 .cols{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;min-height:0}
+.rnd2 .opts{display:flex;flex-direction:column;gap:10px;min-width:0}
+.rnd2 td{padding:3px 4px}
+.rnd2 td input[type=text]{width:48px}
+.rnd2 .phead{font-size:11.5px;color:var(--c-555555);margin-bottom:4px}
+.rnd2 .prev{border:1px solid var(--c-e5e5e5);border-radius:6px;background:var(--c-fbfbfb);font:12px var(--w-mono);padding:6px 0;overflow:auto;height:430px}
+.rnd2 .prev div{padding:0 10px;white-space:pre;line-height:17px}
+.rnd2 .prev .tc{font-weight:700;background:var(--c-eaf2fb)}
+.rnd2 .prev .dim2{color:var(--c-999999)}
+.rnd2 .prev .sb{color:var(--c-8a3ffc)}
+.rnd2 .prev .ov{background:var(--c-fff1dc);color:var(--c-a15c00)}

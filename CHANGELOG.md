@@ -4,6 +4,22 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
+### Editor
+- View › Show gloss is one tick box: untick it to see only the code. Gloss only is gone.
+- View › File line numbers and View › Run line count replace the two number columns on the left, which are now hidden by default. Run line count replaces Block count. With it on, a thin grey line under a hidden subprogram call marks where the count jumps, and the subprogram pane (Beside) shows the count for the call it was opened from.
+- Show gloss and the two number columns are remembered the next time GlossCode opens.
+- A block delete in front of the N number (`/N50`, `/ N70`, `/2N90`) is shown in the N column with it.
+
+### Renumbering
+- Select lines and right-click › Renumber… opens a dialog: fit them between the N numbers around them, or start at a number with an increment. Numbers that would also be on a subprogram's lines (or other lines) are tinted and named in a warning. Lines with no machine action (comments, variable settings) are skipped unless you untick the box.
+- Program › Renumber… opens the same choices for the whole program, with a preview, plus: a jump to the next 100 or 1000 at each tool change; a start and increment for each subprogram in the file, with the M97 calls changed to match; N on every line, only on tool changes, or on none; leading zeros (N0010); GOTO and IF jumps changed to match. The choices are remembered.
+
+### Simulation
+- The expanded view button is now a Simulation button at the right end of the tab bar, so it stays in the same place in both views.
+- The Z timeline no longer draws the other step-down passes as grey dotted lines (added in 0.7.0); the rules for matching passes didn't work consistently.
+
 ## [0.7.1] - 2026-11-29
 
 ### Windows

@@ -41,7 +41,8 @@ const HOME = newTab();
 for (const [name, key] of Object.entries({ fileName:"name", machineId:"machineId", doc:"doc", curLine:"curLine", expanded:"expanded",
     undoStack:"undoStack", redoStack:"redoStack", fileEob:"fileEob", docVer:"docVer", subPane:"subPane", backStack:"backStack" }))
   Object.defineProperty(globalThis, name, { get: () => (TABS[activeTab] || HOME)[key], set: v => { (TABS[activeTab] || HOME)[key] = v; } });
-let style = "words", showMode = "both";
+let style = "words", showMode = "both";   // "both" (gloss above code) or "gc" (code only): View › Show gloss
+let fileNums = false;   // View › File line numbers: the line's number in the file, in the left margin
 let colorBy = "motion", future = "grey";
 let view = [], lineState = [], editing = null;
 let autoN = false, selAnchor = null;   // selAnchor: the other end of a selection of whole lines
@@ -50,7 +51,7 @@ let findQ = "";
 let simIdx = null, simTimer = null;
 // The step (line run) the simulation is on, and the editor row that shows it: the line itself, or, inside a
 // subprogram call, the call's inserted row (or the call line, with a progress bar, while the call is collapsed).
-let simK = null, simKey = null, runNums = true;
+let simK = null, simKey = null, runNums = false;   // runNums: View › Run line count
 // Optional stop (M01) and block delete (/) switches, the expanded view, the stops already paused at in this run,
 // and the stop the simulation is paused at now.
 let simRapids = true, simOpt = false, simBD = false, simX = false, simStops = new Set(), simStopAt = null;

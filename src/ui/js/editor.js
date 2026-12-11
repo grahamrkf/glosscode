@@ -38,7 +38,7 @@ function render(){
   PROBLEMS.forEach(p => (PBYLINE[p.li] ||= []).push(p));
   const ran = EXEC.alarm ? new Set(EXEC.steps.map(s => s.li)) : null;
   if (simIdx!=null && simK!=null) simKey = simRowKey(EXEC.steps[simK]);   // a call shown or hidden moves the row
-  ed.className = "ed show-" + showMode + (runNums ? " runnums" : "");
+  ed.className = "ed show-" + showMode + (runNums ? " runnums" : "") + (fileNums ? " fnums" : "");
   const rows = [], FD = foldScan();
   if (foldAutoPending) foldOnOpen();
   { const h = foldHiding(curLine); if (h >= 0 && !(simIdx!=null && simKey!=null)) setFold(h, null, false); }   // the line the cursor is on is never folded away
@@ -62,8 +62,16 @@ function render(){
     const c = st.calls || [], rk = !c.length ? "m" + st.li : c.length===1 ? `x${c[0]}-${st.li}` : null;
     if (rk && runNo[rk]==null) runNo[rk] = k + 1;
   });
+  // With the run line count shown, a hidden call (its subprogram's lines not listed under it) gets a grey line under
+  // it where the count jumps past the lines the call runs.
+  const jump = (ri, li, ins) => {
+    if (!runNums || ins || expanded.has(li) || (callTarget(doc[li])==null && !window.libFor?.(doc[li]))) return false;
+    const a = runNo[rows[ri].key]; if (a==null) return false;
+    for (let j = ri + 1; j < rows.length; j++){ const b = runNo[rows[j].key]; if (b!=null) return b > a + 1; }
+    return false;
+  };
   const simOn = simIdx!=null && simKey!=null, pr = simOn ? rowProgress(simK, simKey) : null;
-  patchRows(rows.map(r => r.key), rows.map(({li, key, ins, from, lib, fold}) => {
+  patchRows(rows.map(r => r.key), rows.map(({li, key, ins, from, lib, fold}, ri) => {
     if (lib) return window.libRowHTML(lib, li);
     const eob = eobOn() && doc[li].length && doc[li][doc[li].length-1]!==";" && !(doc[li].length===1 && doc[li][0]==="%") ? `<span class="eob" title="End of block. ${esc(MACHINES[machineId].name)} needs ; at the end of every line, so GlossCode writes it for you.">;</span>` : "";
     const tgt = ins ? null : callTarget(doc[li]);
@@ -72,8 +80,8 @@ function render(){
     const kind = lineKind(li);
     const lp = ins ? null : PBYLINE[li], worst = lp ? lp.reduce((a, p) => SEV_RANK[p.sev] > SEV_RANK[a] ? p.sev : a, "info") : null;
     const pmark = lp ? `<span class="pm ${worst}" title="${esc(lp.map(p => p.msg).join("\n"))}">${SEV_ICON[worst]}</span>` : "";
-    const c = `ln${worst?" p-"+worst:""}${lp?.some(p => p.id==="machine-alarm")?" p-alarm":""}${(simOn ? key===simKey : li===curLine && !ins)?" cur":""}${!ins && inSel(li)?" lsel":""}${ins?" ins":""}${kind?" k-"+kind:""}${fhits.includes(li) && li===curLine?" fcur":""}${simOn && key===simKey?" simcur":""}${simBD && isBlockDel(doc[li])?" bdskip":""}${ran && !ins && li > EXEC.alarm.li && !ran.has(li)?" unreach":""}`;
-    return textRowHTML({ li, key, ins, from, c, pmark, eob, xp, num: (runNums ? `<span class="rn" title="Run order: block ${runNo[key] ?? "–"} of the program as it runs">${runNo[key] ?? ""}</span>` : "") + (ins ? "↳" : li+1), fh: findQ && fhits.includes(li) });
+    const c = `ln${worst?" p-"+worst:""}${lp?.some(p => p.id==="machine-alarm")?" p-alarm":""}${(simOn ? key===simKey : li===curLine && !ins)?" cur":""}${!ins && inSel(li)?" lsel":""}${ins?" ins":""}${kind?" k-"+kind:""}${fhits.includes(li) && li===curLine?" fcur":""}${simOn && key===simKey?" simcur":""}${simBD && isBlockDel(doc[li])?" bdskip":""}${ran && !ins && li > EXEC.alarm.li && !ran.has(li)?" unreach":""}${jump(ri, li, ins)?" rjump":""}`;
+    return textRowHTML({ li, key, ins, from, c, pmark, eob, xp, num: (runNums ? `<span class="rn" title="Run line count: line ${runNo[key] ?? "–"} of the program as it runs">${runNo[key] ?? ""}</span>` : "") + (fileNums ? (ins ? "↳" : li+1) : ""), fh: findQ && fhits.includes(li) });
   }));
   drawViews(); drawModes(); status(); updateFindCount(fhits); drawProblems(); drawDraftBar(); window.drawSubPane?.();
   drawMachineChip(); window.drawTabs?.();
@@ -143,7 +151,7 @@ function patchRows(keys, html){
    word are marked, so when the program and view are just as render() last drew them, only those marks move. A long
    program would otherwise be read, checked, run and drawn again, all ten thousand rows, on every arrow key. */
 let drawnSig = null;
-const drawSig = () => [activeTab, TABS[activeTab]?.id, docVer, doc.length, machineId, style, showMode, runNums,
+const drawSig = () => [activeTab, TABS[activeTab]?.id, docVer, doc.length, machineId, style, showMode, runNums, fileNums,
   [...expanded].join(), FOLDV, findQ, simBD, !!editing, simIdx!=null && simKey!=null].join("|");
 function renderCursor(){
   if (activeTab < 0 || drawnSig!==drawSig() || !ed.firstElementChild || foldAutoPending || (foldHiding(curLine) >= 0 && !(simIdx!=null && simKey!=null))) {
@@ -182,9 +190,12 @@ function textParts(toks){
 const codeText = toks => textParts(toks).map(p => p.sep + p.t).join("");
 // A line whose first word names it (N10, or an Okuma name like NA1) shows that word in the N column
 const hasNcol = toks => nOf(toks)!=null || (SYNTAX!=="klartext" && isSeqWord(toks?.[0]));
+// How many of a line's first words the N column shows: the N word, and a block delete "/" (or /1-/9) in front of it
+const nCols = toks => hasNcol(toks) ? 1 : SYNTAX!=="klartext" && /^\/\d?$/.test(toks?.[0] || "") && isSeqWord(toks?.[1]) ? 2 : 0;
 function textGlossHTML(li){
-  const toks = doc[li] || [], cells = view[li] || [], off = hasNcol(toks) ? 1 : 0, out = [];
-  for (let i = off; i < toks.length; i++){
+  const toks = doc[li] || [], cells = view[li] || [], skip = nCols(toks) - 1, out = [];   // the N word reads the same in the gloss
+  for (let i = 0; i < toks.length; i++){
+    if (i===skip) continue;
     const c = cells[i]; if (!c || c.cm || !c.e || c.e===toks[i] && !c.unk) continue;   // comments, ";", "%" and macro text read as written
     const hit = findQ && (toks[i].toUpperCase().includes(findQ) || c.e.toUpperCase().includes(findQ));
     out.push(`<span class="gw${c.unk?" unk":""}${c.cs?" cs":""}${c.imp?" imp":""}${hit?" fhit":""}" data-wi="${i}">${esc(c.e)}${c.u ? `<small class="u">${esc(c.u)}</small>` : ""}</span>`);
@@ -209,15 +220,15 @@ function culprits(li, ps){
   return out;
 }
 function textRowHTML({ li, key, ins, from, c, pmark, eob, xp, num, fh }){
-  const toks = doc[li] || [], cells = view[li] || [], nc = hasNcol(toks), parts = textParts(nc ? toks.slice(1) : toks);
+  const toks = doc[li] || [], cells = view[li] || [], nc = nCols(toks), parts = textParts(toks.slice(nc));
   const bad = ins ? new Map() : culprits(li, PBYLINE[li]);
-  const code = parts.map(p => { const i = p.i + (nc ? 1 : 0), w = cells[i] || {};
+  const code = parts.map(p => { const i = p.i + nc, w = cells[i] || {};
     const hit = findQ && toks[i].toUpperCase().includes(findQ), cu = bad.get(i);
     return p.sep + `<span class="cw${w.cm?" cm":""}${cu ? " cu-" + SEV_CLASS[cu] : ""}${hit?" fhit":""}" data-wi="${i}">${esc(p.t)}</span>`; }).join("");
   const gl = textGlossHTML(li);
   return `<div class="${c}${fh?" fcur":""}" data-key="${key}" data-li="${li}"${ins?` title="Subprogram line, shown under the call on ${from} in the order it runs. Read only here: click to edit it in the subprogram pane."`:""}>`
     + `<div class="r en${gl ? "" : " none"}"><span class="gut"></span><span class="tn"></span><span class="tg">${gl}</span></div>`
-    + `<div class="r gc"><span class="gut">${pmark}${num}</span><span class="tn${nc && bad.get(0) ? " cu-" + SEV_CLASS[bad.get(0)] : ""}" data-wi="0">${nc ? esc(toks[0]) : ""}</span><span class="tc" data-l="${li}" data-k="${key}">${code}</span>${eob}${xp}</div></div>`;
+    + `<div class="r gc"><span class="gut">${pmark}${num}</span><span class="tn${nc && bad.get(nc - 1) ? " cu-" + SEV_CLASS[bad.get(nc - 1)] : ""}" data-wi="${nc ? nc - 1 : 0}">${esc(toks.slice(0, nc).join(""))}</span><span class="tc" data-l="${li}" data-k="${key}">${code}</span>${eob}${xp}</div></div>`;
 }
 // The width of one character of code, for putting the caret where the mouse is.
 let CHW = 0;
@@ -241,10 +252,10 @@ function startLineEdit(li, key, caret, sel){
   const pane = editRoot && editRoot.isConnected ? editRoot : null;   // a line clicked in the subprogram pane is edited there
   const ln = pane?.querySelector(`.ln[data-key="m${li}"]`) || ed.querySelector(`.ln[data-key="${key}"]`) || ed.querySelector(`.ln[data-key="m${li}"]`); if (!ln) return;
   TOUCHED.add(ln); scrollToLn(ln);
-  const tc = ln.querySelector(".r.gc .tc"), toks = doc[li], nc = hasNcol(toks), text = codeText(nc ? toks.slice(1) : toks);
+  const tc = ln.querySelector(".r.gc .tc"), toks = doc[li], nc = nCols(toks), text = codeText(toks.slice(nc));
   tc.innerHTML = `<input class="lineinput" id="line-input" aria-label="Edit line ${li+1}" autocomplete="off" spellcheck="false">`;
   const input = tc.querySelector("input"); input.value = text;
-  editing = { li, key, line:true, input, cell:tc, orig:toks, text0:text, n: nc ? toks[0] : null, items:[], sel:0 };
+  editing = { li, key, line:true, input, cell:tc, orig:toks, text0:text, n: nc ? toks.slice(0, nc) : null, items:[], sel:0 };
   input.focus({ preventScroll:true });
   const at = Math.max(0, Math.min(caret ?? text.length, text.length));
   if (sel!=null) input.setSelectionRange(Math.min(sel, at), Math.max(sel, at), sel > at ? "backward" : "forward"); else input.setSelectionRange(at, at);
@@ -263,10 +274,10 @@ function startNEdit(li){
   selAnchor = null; curLine = li; render();
   const ln = ed.querySelector(`.ln[data-key="m${li}"]`); if (!ln) return;
   TOUCHED.add(ln); scrollToLn(ln);
-  const cell = ln.querySelector(".r.gc .tn"), toks = doc[li], old = hasNcol(toks) ? toks[0] : "";
+  const cell = ln.querySelector(".r.gc .tn"), toks = doc[li], nc = nCols(toks), old = toks.slice(0, nc).join("");
   cell.innerHTML = `<input class="ninput" id="n-input" aria-label="N number of line ${li+1}" autocomplete="off" spellcheck="false" maxlength="12">`;
   const input = cell.querySelector("input"); input.value = old;
-  editing = { li, nEdit:true, input, cell, orig:toks, old };
+  editing = { li, nEdit:true, input, cell, orig:toks, old, nc };
   input.focus({ preventScroll:true }); input.select();
   setMsg(isOkuma() ? "Type the N number or name (up to 4 letters or digits, starting with a letter if it has letters: N80, NA1, NEND). Enter keeps it." : "Type the N number. Enter keeps it.");
   input.addEventListener("input", () => { const a = input.selectionStart; input.value = input.value.toUpperCase().replace(/\s/g, ""); input.setSelectionRange(a, a); });
@@ -292,29 +303,32 @@ function readNWord(v){
 }
 // Puts the N word typed in the N column on the line. False (with a message) when it isn't one the control reads.
 function commitN(){
-  const { li, input, orig, old } = editing, r = readNWord(input.value);
+  const { li, input, orig, old, nc } = editing, bd = SYNTAX!=="klartext" ? /^\/(?:\d(?=N))?/i.exec(input.value.trim())?.[0] || "" : "", r = readNWord(input.value.trim().slice(bd.length));
   if (r.bad){ setMsg(r.bad, true); input.focus(); return false; }
   editing = null;
-  if ((r.w || "")===old) return true;
+  if (bd + (r.w || "")===old) return true;
   pushUndo();
-  const rest = old ? orig.slice(1) : orig.slice();
-  doc[li] = r.w ? [r.w, ...rest] : rest; translateAll();
-  const key = r.w && (SYNTAX==="klartext" ? null : labelKey(r.w)), twin = key ? doc.findIndex((t, i) => i!==li && hasNcol(t) && labelKey(t[0])===key) : -1;
-  const refs = old && SYNTAX!=="klartext" && referencedLabels().has(labelKey(old)) && !doc.some(t => hasNcol(t) && labelKey(t[0])===labelKey(old));
-  setMsg(twin >= 0 ? `${r.w} is also line ${twin+1}: the control finds the first one.` : refs ? `Lines that pointed to ${old} now point nowhere: they're in Problems.` : r.w ? `Line ${li+1} is ${r.w}` : `Line ${li+1} has no N number now`, twin >= 0 || refs);
+  // A block delete typed in the N column goes in front of the N word; one already in the code stays there.
+  const rest = orig.slice(nc), front = bd ? [bd] : [];
+  if (!bd && /^\/\d?$/.test(rest[0] || "") && r.w) front.push(rest.shift());
+  doc[li] = [...front, ...(r.w ? [r.w] : []), ...rest]; translateAll();
+  const nw = t => nCols(t) ? t[nCols(t) - 1] : null, oldN = nc ? orig[nc - 1] : "";
+  const key = r.w && (SYNTAX==="klartext" ? null : labelKey(r.w)), twin = key ? doc.findIndex((t, i) => i!==li && nw(t) && labelKey(nw(t))===key) : -1;
+  const refs = oldN && oldN!==r.w && SYNTAX!=="klartext" && referencedLabels().has(labelKey(oldN)) && !doc.some(t => nw(t) && labelKey(nw(t))===labelKey(oldN));
+  setMsg(twin >= 0 ? `${r.w} is also line ${twin+1}: the control finds the first one.` : refs ? `Lines that pointed to ${oldN} now point nowhere: they're in Problems.` : r.w ? `Line ${li+1} is ${r.w}` : `Line ${li+1} has no N number now`, twin >= 0 || refs);
   return true;
 }
 // The words typed on the line being edited, with its N number in front (a typed N number takes its place).
 function lineWords(text){
   const ws = tokenize(text), n = editing.n;
-  return n && !hasNcol(ws) ? [n, ...ws] : ws;
+  return n && !nCols(ws) ? (/^\/\d?$/.test(ws[0] || "") && n.length===1 ? [ws[0], ...n, ...ws.slice(1)] : [...n, ...ws]) : ws;
 }
 // The meaning of the word the caret is in, in the info panel.
 function lineInfo(){
   if (!editing?.line) return;
   const { input, li } = editing, c = input.selectionStart, v = input.value;
   const wi = (v.slice(0, c).match(/\S+/g) || []).length - (/\S$/.test(v.slice(0, c)) || c===0 ? 1 : 0);
-  const toks = doc[li], off = editing.n && toks[0]===editing.n ? 1 : 0;
+  const toks = doc[li], off = editing.n && editing.n.every((w, i) => toks[i]===w) ? editing.n.length : 0;
   showInfo(li, toks[off + Math.max(0, wi)]!=null ? off + Math.max(0, wi) : null);
 }
 let lineTimer = 0;
@@ -381,7 +395,7 @@ function onLineKey(e){
     const head = before===edit.text0 ? edit.orig : lineWords(before), restW = tokenize(after);
     clearTimeout(lineTimer); editing = null; doc[li] = edit.orig;
     pushUndo();
-    const nn = restW.length && hasNcol(restW) ? { n:null } : nextN(li), lineB = nn.n!=null ? [nWord(nn.n), ...restW] : restW;
+    const nn = restW.length && nCols(restW) ? { n:null } : nextN(li), lineB = nn.n!=null ? [nWord(nn.n), ...restW] : restW;
     doc[li] = head; doc.splice(li+1, 0, lineB);
     expanded = new Set([...expanded].map(i => i > li ? i+1 : i));
     if (nn.msg) setMsg(nn.msg, nn.bad);
@@ -390,17 +404,17 @@ function onLineKey(e){
   }
   if (e.key==="Backspace" && selStart===0 && selEnd===0 && li > 0 && main){
     e.preventDefault();
-    const cur = lineWords(text).slice(edit.n ? 1 : 0); clearTimeout(lineTimer); editing = null; doc[li] = edit.orig;
+    const typed = lineWords(text), cur = typed.slice(nCols(typed)); clearTimeout(lineTimer); editing = null; doc[li] = edit.orig;
     pushUndo();
-    const prev = doc[li-1], at = codeText(hasNcol(prev) ? prev.slice(1) : prev).length;
+    const prev = doc[li-1], at = codeText(prev.slice(nCols(prev))).length;
     doc[li-1] = [...prev, ...(edit.n && !cur.length ? [] : cur)]; doc.splice(li, 1);
     expanded = new Set([...expanded].filter(i => i!==li).map(i => i > li ? i-1 : i));
-    startLineEdit(li-1, null, at + (prev.length > (hasNcol(prev) ? 1 : 0) && cur.length ? 1 : 0));
+    startLineEdit(li-1, null, at + (prev.length > nCols(prev) && cur.length ? 1 : 0));
     return;
   }
   if (e.key==="Delete" && selStart===text.length && selEnd===text.length && li < doc.length-1 && main){
     e.preventDefault();
-    const next = doc[li+1], nextW = hasNcol(next) ? next.slice(1) : next, mine = lineWords(text);
+    const next = doc[li+1], nextW = next.slice(nCols(next)), mine = lineWords(text);
     clearTimeout(lineTimer); editing = null; doc[li] = edit.orig;
     pushUndo(); doc[li] = [...mine, ...nextW]; doc.splice(li+1, 1);
     expanded = new Set([...expanded].filter(i => i!==li+1).map(i => i > li+1 ? i-1 : i));

@@ -28,7 +28,7 @@ ed.addEventListener("mousedown", e => {
   if (ln.classList.contains("ins")){ openBesideAt(+ln.dataset.li, ln.dataset.key); return; }   // read only: edit it in the pane
   editRoot = null;
   if (e.target.closest(".r.gc .tn") && ln.dataset.key===`m${ln.dataset.li}`){ startNEdit(+ln.dataset.li); return; }   // the N column: edit the N number
-  const li = +ln.dataset.li, toks = doc[li], len = codeText(hasNcol(toks) ? toks.slice(1) : toks).length;
+  const li = +ln.dataset.li, toks = doc[li], len = codeText(toks.slice(nCols(toks))).length;
   const at = caretAt(ln, e.clientX, len);
   if (lineDragCaret) lineDragCaret.at = at;
   startLineEdit(li, ln.dataset.key, at);
@@ -331,7 +331,7 @@ ed.addEventListener("contextmenu", e => {
     { label:`Copy ${what}`, sc:"Ctrl+C", fn:() => copyFromMenu(false) },
     { label:n > 1 ? `Paste over ${what}` : "Paste below", sc:"Ctrl+V", fn:pasteFromMenu },
     { label:`Duplicate ${what}`, sc:"Ctrl+D", fn:duplicateLines },
-    ...(SYNTAX!=="klartext" ? [{ label:`Renumber ${what}`, sc:"", fn:renumberSel }] : []), "-",
+    ...(SYNTAX!=="klartext" ? [{ label:"Renumber…", sc:"", fn:() => openRenumber("sel") }] : []), "-",
     { label:`Delete ${what}`, sc:"Ctrl+Shift+K", fn:deleteLine },
     { label:"Select all lines", sc:"Ctrl+A", fn:selectAllLines }];
   ctxEl = document.createElement("div"); ctxEl.className = "menu ctx";
@@ -381,8 +381,24 @@ const numberable = t => t.length && !/^[O%]/.test(t[0]) && !t.every(w => isComme
 const nNum = t => { const w = t[nPos(t)]; return /^N\d+$/.test(w || "") ? parseInt(w.slice(1)) : null; };
 // The largest N number the control takes (Okuma: four characters, OSP-U10L manual section 2-3)
 const maxN = () => isOkuma() ? 9999 : 99999;
-// Renumbers lines a to b in order, fitting them between the N numbers before and after: by N_STEP when there's room,
-// otherwise by the largest step that fits. Lines other lines point to and Okuma names (NA1) keep theirs. Lines with
+// N numbers for the lines todo (in a…b), fitting them between the N numbers before and after: by N_STEP when there's
+// room, otherwise by the largest step that fits, skipping numbers other lines have. Returns { ns, step, lo, hi } or
+// { msg, lo, hi } when there's no room.
+function fitNs(a, b, todo){
+  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
+  let lo = 0, hi = maxN() + 1;
+  for (let i = a - 1; i >= 0; i--){ const n = nNum(doc[i]); if (n!=null){ lo = n; break; } }
+  for (let i = b + 1; i < doc.length; i++){ const n = nNum(doc[i]); if (n!=null && n > lo){ hi = n; break; } }
+  const k = todo.length, room = hi - lo - 1;
+  let step = lo + N_STEP*k < hi ? N_STEP : Math.floor(room / k);
+  // a step that skips the numbers already taken
+  const fit = st => { const out = []; let n = lo; for (let j = 0; j < k; j++){ n += st; while (used.has(labelKey("N" + n))) n++; if (n >= hi) return null; out.push(n); } return out; };
+  let ns = step >= 1 ? fit(step) : null;
+  while (!ns && step > 1) ns = fit(--step);
+  if (!ns) return { lo, hi, msg:`No room for ${k} N numbers between ${lo ? "N" + lo : "the start"} and ${hi <= maxN() ? "N" + hi : "the end"}. Start at a number and increment instead.` };
+  return { ns, step, lo, hi };
+}
+// Renumbers lines a to b in order with fitNs. Lines other lines point to and Okuma names (NA1) keep theirs. Lines with
 // no N number get one. Returns { count } or { bad:true, msg } (nothing changed).
 function renumberLines(a, b){
   if (SYNTAX==="klartext") return { bad:true, msg:"Klartext blocks are numbered in order from 0. Use Program › Renumber." };
@@ -394,29 +410,13 @@ function renumberLines(a, b){
     todo.push(i);
   }
   if (!todo.length) return { bad:true, msg:"Nothing to renumber: these lines are comments, or other lines point to them." };
-  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
-  let lo = 0, hi = maxN() + 1;
-  for (let i = a - 1; i >= 0; i--){ const n = nNum(doc[i]); if (n!=null){ lo = n; break; } }
-  for (let i = b + 1; i < doc.length; i++){ const n = nNum(doc[i]); if (n!=null && n > lo){ hi = n; break; } }
-  const k = todo.length, room = hi - lo - 1;
-  let step = lo + N_STEP*k < hi ? N_STEP : Math.floor(room / k);
-  // a step that skips the numbers already taken
-  const fit = st => { const out = []; let n = lo; for (let j = 0; j < k; j++){ n += st; while (used.has(labelKey("N" + n))) n++; if (n >= hi) return null; out.push(n); } return out; };
-  let ns = step >= 1 ? fit(step) : null;
-  while (!ns && step > 1) ns = fit(--step);
-  if (!ns) return { bad:true, msg:`No room for ${k} N numbers between ${lo ? "N" + lo : "the start"} and ${hi <= maxN() ? "N" + hi : "the end"}. Use Program › Renumber for the whole program.` };
+  const f = fitNs(a, b, todo); if (!f.ns) return { bad:true, msg:f.msg };
+  const { ns, step } = f, k = todo.length;
   pushUndo();
   todo.forEach((i, j) => { const t = doc[i], p = nPos(t), w = "N" + ns[j]; if (isSeqWord(t[p])) t[p] = w; else t.splice(p, 0, w); });
   return { count:k, step, from:ns[0], to:ns[k-1] };
 }
-// Right-click › Renumber lines: the selected lines (or the line clicked)
-function renumberSel(){
-  if (editing && !commit()) return;
-  const r = selRange() || [curLine, curLine], res = renumberLines(r[0], r[1]);
-  if (res.bad){ setMsg(res.msg, true); return; }
-  render(); setMsg(`Renumbered ${res.count} line${res.count===1 ? "" : "s"}, N${res.from} to N${res.to}${res.count > 1 ? " by " + res.step : ""}. Lines that calls and jumps point to kept their numbers.`);
-}
-// Program › Renumber: every line of the main program by N_STEP from N_STEP. Lines that other lines point to and
+// Program › Renumber on Klartext (other controls get the Renumber dialog, js/renumber.js): every line of the main program by N_STEP from N_STEP. Lines that other lines point to and
 // Okuma names (NA1) keep theirs.
 function renumber(){
   if (editing && !commit()) return;
