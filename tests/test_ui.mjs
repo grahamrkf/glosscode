@@ -161,6 +161,12 @@ eq(A.doc.map(t => A.nCols(t)), [2, 2, 0, 1], "/N50 and /2N60 sit in the N column
   eq(p.doc.slice(0, 4).map(t => t.join(" ")), ["N10 M97 P110", "N100 G00 X0.", "N110 X1.", "N120 IF [#1 EQ 1] GOTO 110"], "both on: the call and the GOTO follow N35 to N110");
   p = A.planRenumber({ kind:"sel", a:1, b:3, mode:"start", start:100, inc:10, skip:true, calls:false, jumps:true });
   eq(p.doc[2][0], "N35", "calls off: kept");
+  // A lathe contour cycle's P and Q follow their lines (G71 P30 Q50, G70 P30 Q50), whatever the call and jump options
+  A.run("N10 G00 X2. Z0.1\nN20 G71 P30 Q50 U0.02 W0.005 D0.05 F0.01\nN30 G00 X1.\nN40 G01 Z-1.\nN50 X2.\nN60 G70 P30 Q50\nN70 M30", "gen.lathe.haas");
+  p = A.planRenumber({ ...base, start:100, calls:false, jumps:false });
+  eq(p.doc.map(t => t.join(" ")).slice(1, 6), ["N110 G71 P120 Q140 U0.02 W0.005 D0.05 F0.01", "N120 G00 X1.", "N130 G01 Z-1.", "N140 X2.", "N150 G70 P120 Q140"], "G71 and G70 follow N30 and N50");
+  p = A.planRenumber({ kind:"sel", a:2, b:4, mode:"start", start:300, inc:10, skip:true });
+  eq([p.doc[1].join(" "), p.doc[5].join(" ")], ["N20 G71 P300 Q320 U0.02 W0.005 D0.05 F0.01", "N60 G70 P300 Q320"], "a selection moves them too");
   // A variable line that a GOTO points to keeps its number
   A.run("N10 G00 X0.\nN20 #1=1\nN30 X1.\nN40 IF [#1 EQ 1] GOTO 20\nN50 M30", "gen.mill.haas");
   p = A.planRenumber({ ...base, start:100 });

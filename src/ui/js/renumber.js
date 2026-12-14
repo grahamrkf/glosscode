@@ -54,7 +54,8 @@ function planRenumber(o){
       const w = t[nPos(t)], has = isSeqWord(w), key = has ? labelKey(w) : null;
       if (has && numOf(w)==null) continue;   // an Okuma name (NA1)
       if (key && refs.has(key)){
-        // a called line moves when the calls follow it, a jumped-to line when the jumps do
+        // a called line moves when the calls follow it, a jumped-to line when the jumps do (a contour cycle's P and Q
+        // always follow their lines)
         const r = refs.get(key), follow = (!r.calls.length || o.calls) && (!r.jumps.length || o.jumps);
         if (o.kind==="sel"){ if (follow) todo.push(i); continue; }
         if (seg?.sub && i===seg.sub.s && callLabels.has(key)){ if (o.calls) todo.push(i); continue; }
@@ -127,8 +128,9 @@ function planRenumber(o){
   }
   for (const i of strip){ const t = copy[i]; t.splice(nPos(t), 1); res.changed.add(i); }
   res.cleared = cleared;
-  // The calls (M97 P1000) and, when asked, GOTO and IF jumps follow the lines they point to
+  // The calls (M97 P1000), contour cycles (G71 P30 Q50) and, when asked, GOTO and IF jumps follow the lines they point to
   if (moved.size) copy.forEach((t, li) => {
+    for (const r of cycleLabelWords(t)){ const m = moved.get(labelKey("N" + r.n)); if (m){ t[r.k] = t[r.k][0] + numOf(m); res.changed.add(li); } }
     const lb = callTarget(doc[li]);
     if (lb!=null && moved.has(lb) && o.calls){
       const k = t.findIndex(w => /^P\d/.test(w)); if (k >= 0){ t[k] = "P" + numOf(moved.get(lb)); res.changed.add(li); }

@@ -229,7 +229,7 @@ function textRowHTML({ li, key, ins, from, c, pmark, eob, xp, num, fh }){
   const gl = textGlossHTML(li);
   // An N number that calls or jumps point to stands out, with where they come from on hover
   const rf = nc ? LREFS.get(labelKey(toks[nc - 1])) : null, from_ = l => esc(seqOf(doc[l]) || "line " + (l + 1));
-  const tgt = rf ? ` tgt" title="${[rf.calls.length ? "Called from " + rf.calls.map(from_).join(", ") : "", rf.jumps.length ? "Jumped to from " + rf.jumps.map(from_).join(", ") : ""].filter(Boolean).join(". ")}` : "";
+  const tgt = rf ? ` tgt" title="${[rf.calls.length ? "Called from " + rf.calls.map(from_).join(", ") : "", rf.jumps.length ? "Jumped to from " + rf.jumps.map(from_).join(", ") : "", rf.cycles.length ? "Used by the contour cycle on " + rf.cycles.map(from_).join(", ") : ""].filter(Boolean).join(". ")}` : "";
   return `<div class="${c}${fh?" fcur":""}" data-key="${key}" data-li="${li}"${ins?` title="Subprogram line, shown under the call on ${from} in the order it runs. Read only here: click to edit it in the subprogram pane."`:""}>`
     + `<div class="r en${gl ? "" : " none"}"><span class="gut"></span><span class="tn"></span><span class="tg">${gl}</span></div>`
     + `<div class="r gc"><span class="gut">${pmark}${num}</span><span class="tn${nc && bad.get(nc - 1) ? " cu-" + SEV_CLASS[bad.get(nc - 1)] : ""}${tgt}" data-wi="${nc ? nc - 1 : 0}">${esc(toks.slice(0, nc).join(""))}</span><span class="tc" data-l="${li}" data-k="${key}">${code}</span>${eob}${xp}</div></div>`;
