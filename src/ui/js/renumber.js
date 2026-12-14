@@ -90,6 +90,23 @@ function planRenumber(o){
       ns = f.ns;
     } else ns = count(todo, o.start, o.inc, 0);
     todo.forEach((i, j) => newN.set(i, ns[j]));
+    // Numbers that run into the lines after: carry on numbering them, until a line's number is past the last new one
+    // ("room") or to the end of the program or subprogram the selection is in ("end")
+    if (ns.length && (o.after==="room" || o.after==="end")){
+      const end = o.b <= mainEnd() ? mainEnd() : (subprograms().find(sp => o.b >= sp.s && o.b <= sp.e)?.e ?? doc.length - 1);
+      const had = new Set(strip), more = pick(o.b + 1, end), inc = o.mode==="start" ? o.inc : res.step || N_STEP;
+      let n = ns.at(-1), stop = end + 1, take = [];
+      for (const i of more){
+        const now = numOf(seqOf(doc[i]));
+        if (o.after==="room" && now!=null && now > n){ stop = i; break; }
+        take.push(i); n += inc;
+      }
+      // "room" with nothing in the way changes nothing after the selection
+      if (o.after==="room" && !take.some(i => numOf(seqOf(doc[i]))!=null)){ take = []; stop = o.b + 1; }
+      for (const i of [...strip]) if (!had.has(i) && i >= stop){ strip.delete(i); cleared.delete(i); }
+      take.forEach((i, j) => newN.set(i, ns.at(-1) + inc * (j + 1)));
+      res.pushed = take.length;
+    }
   } else {
     // Subprograms first: the main program's fit has to stay under the lowest one
     const plans = subs.map(sp => {
@@ -165,14 +182,14 @@ function planRenumber(o){
 
 // The Renumber dialog
 let ctx = null;   // { kind, a, b }
-let PREFS = { mode:"fit", start:10, inc:10, skip:true, clear:true, number:"every", zeros:0, toolJump:0, calls:true, jumps:false, add:true };
+let PREFS = { mode:"fit", start:10, inc:10, skip:true, clear:true, after:"room", number:"every", zeros:0, toolJump:0, calls:true, jumps:false, add:true };
 window.loadRenumberPrefs = p => { if (p && typeof p==="object") PREFS = { ...PREFS, ...p }; };
 const savePrefs = () => window.saveRenumberPrefs?.({ ...PREFS, start:undefined, inc:undefined, mode:undefined });
 const val = id => $(id)?.value.trim();
 const int = (id, d) => { const v = parseInt(val(id), 10); return isFinite(v) && v >= 0 ? v : d; };
 function readOpts(){
   const o = { kind:ctx.kind, a:ctx.a, b:ctx.b, mode:$("rn-fit").checked ? "fit" : "start", start:int("rn-start", 10), inc:Math.max(1, int("rn-inc", 10)),
-    skip:$("rn-skip").checked, clear:$("rn-clear").checked, add:true, calls:$("rn-calls")?.checked ?? true, jumps:$("rn-jumps")?.checked ?? false, number:"every", zeros:0, toolJump:0 };
+    skip:$("rn-skip").checked, clear:$("rn-clear").checked, add:true, calls:$("rn-calls")?.checked ?? true, jumps:$("rn-jumps")?.checked ?? false, after:val("rn-after") || "leave", number:"every", zeros:0, toolJump:0 };
   if (ctx.kind==="prog"){
     Object.assign(o, { number:val("rn-number"), zeros:$("rn-zeros").checked ? int("rn-digits", 4) : 0, toolJump:$("rn-tj").checked ? int("rn-tjv", 100) : 0,
       calls:$("rn-calls")?.checked ?? true, jumps:$("rn-jumps").checked, add:$("rn-add").checked, subs:{} });
@@ -212,7 +229,7 @@ function update(){
   else {
     st.className = "ok";
     const lo = ctx.kind==="prog" ? p.subs.filter(s => s.result && s.num!=null).map(s => s.result[0]) : [];
-    st.textContent = "✓ No numbers overlap." + (ctx.kind==="prog" && p.mainEnd!=null && lo.length ? ` The main program ends at N${p.mainEnd}, below the subprogram at N${Math.min(...lo)}.` : "")
+    st.textContent = "✓ No numbers overlap." + (p.pushed ? ` ${p.pushed===1 ? "The line" : "The " + p.pushed + " lines"} after the selection ${p.pushed===1 ? "is" : "are"} renumbered too.` : "") + (ctx.kind==="prog" && p.mainEnd!=null && lo.length ? ` The main program ends at N${p.mainEnd}, below the subprogram at N${Math.min(...lo)}.` : "")
       + (p.jumped===false && $("rn-tj")?.checked && $("rn-fit").checked ? " There's no room for the tool change jumps, so they're left out." : "");
   }
   $("rn-prev").innerHTML = p.bad && !p.newN.size ? "" : preview(p);
@@ -240,8 +257,10 @@ function openRenumber(kind){
       + `<fieldset><legend>Numbers</legend>${nums}</fieldset>${skip}`
       + chk("rn-calls", PREFS.calls, "Renumber lines that are called, and change the calls to match (M97 P)")
       + chk("rn-jumps", PREFS.jumps, "Renumber lines that GOTO and IF jump to, and change the jumps to match")
+      + `<label>If the numbers run into the lines after <select id="rn-after"><option value="leave">leave those lines as they are</option><option value="room">renumber them until there's room</option><option value="end">renumber them to the end</option></select></label>`
       + `<div id="rn-state"></div><div id="rn-prev" class="rnsel"></div>`;
     $("rn-note").textContent = isOkuma() ? "Okuma names (NA1) keep their names. Ctrl+Z undoes it." : "Ctrl+Z undoes it.";
+    $("rn-after").value = PREFS.after || "room";
   } else {
     $("rn-title").textContent = "Renumber program";
     dlg.querySelector(".rnd").classList.add("rnd2");
@@ -271,7 +290,7 @@ function openRenumber(kind){
 function applyRenumber(){
   const p = ctx?.plan; if (!p || p.bad) return;
   const o = readOpts();
-  PREFS = { ...PREFS, skip:o.skip, clear:o.clear, calls:o.calls, jumps:o.jumps, ...(ctx.kind==="prog" ? { mode:o.mode, start:o.start, inc:o.inc, number:o.number, zeros:o.zeros, toolJump:o.toolJump, add:o.add } : {}) };
+  PREFS = { ...PREFS, skip:o.skip, clear:o.clear, calls:o.calls, jumps:o.jumps, ...(ctx.kind==="sel" ? { after:o.after } : {}), ...(ctx.kind==="prog" ? { mode:o.mode, start:o.start, inc:o.inc, number:o.number, zeros:o.zeros, toolJump:o.toolJump, add:o.add } : {}) };
   savePrefs();
   hideDialog(dlg);
   if (!p.changed.size){ setMsg("The numbers are already like that."); return; }

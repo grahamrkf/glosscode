@@ -167,6 +167,17 @@ eq(A.doc.map(t => A.nCols(t)), [2, 2, 0, 1], "/N50 and /2N60 sit in the N column
   eq(p.doc.map(t => t.join(" ")).slice(1, 6), ["N110 G71 P120 Q140 U0.02 W0.005 D0.05 F0.01", "N120 G00 X1.", "N130 G01 Z-1.", "N140 X2.", "N150 G70 P120 Q140"], "G71 and G70 follow N30 and N50");
   p = A.planRenumber({ kind:"sel", a:2, b:4, mode:"start", start:300, inc:10, skip:true });
   eq([p.doc[1].join(" "), p.doc[5].join(" ")], ["N20 G71 P300 Q320 U0.02 W0.005 D0.05 F0.01", "N60 G70 P300 Q320"], "a selection moves them too");
+  // Numbers that run into the lines after the selection: renumber those until there's room, or to the end
+  A.run("N10 G00 X0.\nX1.\nX2.\nX3.\nN20 X4.\nN30 X5.\nN100 X6.\nN110 M30", "gen.mill.haas");
+  const sel = { kind:"sel", a:1, b:3, mode:"start", start:15, inc:5, skip:true };
+  p = A.planRenumber({ ...sel, after:"leave" });
+  eq(p.warn.length, 1, "leave: N20 and N25 clash");
+  p = A.planRenumber({ ...sel, after:"room" });
+  eq([p.doc.map(t => t[0]), p.warn, p.pushed], [["N10", "N15", "N20", "N25", "N30", "N35", "N100", "N110"], [], 2], "room: N20 and N30 move on to N30 and N35, N100 stays");
+  p = A.planRenumber({ ...sel, after:"end" });
+  eq(p.doc.map(t => t[0]), ["N10", "N15", "N20", "N25", "N30", "N35", "N40", "N45"], "end: every line after is renumbered");
+  p = A.planRenumber({ ...sel, start:11, inc:1, after:"room" });
+  eq([p.pushed, p.doc[4][0]], [0, "N20"], "room with nothing in the way leaves the lines after alone");
   // A variable line that a GOTO points to keeps its number
   A.run("N10 G00 X0.\nN20 #1=1\nN30 X1.\nN40 IF [#1 EQ 1] GOTO 20\nN50 M30", "gen.mill.haas");
   p = A.planRenumber({ ...base, start:100 });
