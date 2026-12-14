@@ -16,6 +16,7 @@ function render(){
   if (activeTab < 0){ window.drawTabs?.(); return; }   // the home page has no program to draw
   translateAll();
   PROBLEMS = checkProgram(); PBYLINE = {};
+  LREFS = SYNTAX==="klartext" ? new Map() : labelRefs();
   if (MEMO_CHECK) memoCompare();
   EXEC = interpret();
   // Variables read before the program sets them, with no start value: worth a look (Variables panel, under Active modes)
@@ -226,9 +227,12 @@ function textRowHTML({ li, key, ins, from, c, pmark, eob, xp, num, fh }){
     const hit = findQ && toks[i].toUpperCase().includes(findQ), cu = bad.get(i);
     return p.sep + `<span class="cw${w.cm?" cm":""}${cu ? " cu-" + SEV_CLASS[cu] : ""}${hit?" fhit":""}" data-wi="${i}">${esc(p.t)}</span>`; }).join("");
   const gl = textGlossHTML(li);
+  // An N number that calls or jumps point to stands out, with where they come from on hover
+  const rf = nc ? LREFS.get(labelKey(toks[nc - 1])) : null, from_ = l => esc(seqOf(doc[l]) || "line " + (l + 1));
+  const tgt = rf ? ` tgt" title="${[rf.calls.length ? "Called from " + rf.calls.map(from_).join(", ") : "", rf.jumps.length ? "Jumped to from " + rf.jumps.map(from_).join(", ") : ""].filter(Boolean).join(". ")}` : "";
   return `<div class="${c}${fh?" fcur":""}" data-key="${key}" data-li="${li}"${ins?` title="Subprogram line, shown under the call on ${from} in the order it runs. Read only here: click to edit it in the subprogram pane."`:""}>`
     + `<div class="r en${gl ? "" : " none"}"><span class="gut"></span><span class="tn"></span><span class="tg">${gl}</span></div>`
-    + `<div class="r gc"><span class="gut">${pmark}${num}</span><span class="tn${nc && bad.get(nc - 1) ? " cu-" + SEV_CLASS[bad.get(nc - 1)] : ""}" data-wi="${nc ? nc - 1 : 0}">${esc(toks.slice(0, nc).join(""))}</span><span class="tc" data-l="${li}" data-k="${key}">${code}</span>${eob}${xp}</div></div>`;
+    + `<div class="r gc"><span class="gut">${pmark}${num}</span><span class="tn${nc && bad.get(nc - 1) ? " cu-" + SEV_CLASS[bad.get(nc - 1)] : ""}${tgt}" data-wi="${nc ? nc - 1 : 0}">${esc(toks.slice(0, nc).join(""))}</span><span class="tc" data-l="${li}" data-k="${key}">${code}</span>${eob}${xp}</div></div>`;
 }
 // The width of one character of code, for putting the caret where the mouse is.
 let CHW = 0;

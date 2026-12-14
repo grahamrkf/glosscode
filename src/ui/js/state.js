@@ -49,6 +49,7 @@ let fileNums = false;   // View › File line numbers: the line's number in the 
 let colorBy = "motion", future = "grey";
 let earlier = "fade";   // Show › Earlier tools: the moves of the tools before the one cutting now: "normal", "fade" or "hide"
 let view = [], lineState = [], editing = null;
+let LREFS = new Map();   // the lines calls and jumps point to (labelRefs), worked out at each render for the N column
 let autoN = false, selAnchor = null;   // selAnchor: the other end of a selection of whole lines
 const N_STEP = 10;
 let findQ = "";

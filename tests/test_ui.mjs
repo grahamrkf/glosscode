@@ -153,6 +153,14 @@ eq(A.doc.map(t => A.nCols(t)), [2, 2, 0, 1], "/N50 and /2N60 sit in the N column
   eq([p.warn, p.doc[1][0], p.doc[2][0], p.cleared.size], [[], "#110=1", "N110", 4], "a selection clears them too and fits in their old numbers' room");
   p = A.planRenumber({ kind:"sel", a:1, b:1, mode:"fit", skip:true });
   eq([p.bad, p.changed.size], [null, 1], "a selection of only a variable line just clears its N");
+  // A selection can move called and jumped-to lines too, with the calls and jumps following them
+  A.run("N10 M97 P35\nN20 G00 X0.\nN35 X1.\nN37 IF [#1 EQ 1] GOTO 35\nN40 M99\nN50 M30", "gen.mill.haas");
+  p = A.planRenumber({ kind:"sel", a:1, b:3, mode:"start", start:100, inc:10, skip:true, calls:true, jumps:false });
+  eq(p.doc[2][0], "N35", "called and jumped to, jumps off: kept");
+  p = A.planRenumber({ kind:"sel", a:1, b:3, mode:"start", start:100, inc:10, skip:true, calls:true, jumps:true });
+  eq(p.doc.slice(0, 4).map(t => t.join(" ")), ["N10 M97 P110", "N100 G00 X0.", "N110 X1.", "N120 IF [#1 EQ 1] GOTO 110"], "both on: the call and the GOTO follow N35 to N110");
+  p = A.planRenumber({ kind:"sel", a:1, b:3, mode:"start", start:100, inc:10, skip:true, calls:false, jumps:true });
+  eq(p.doc[2][0], "N35", "calls off: kept");
   // A variable line that a GOTO points to keeps its number
   A.run("N10 G00 X0.\nN20 #1=1\nN30 X1.\nN40 IF [#1 EQ 1] GOTO 20\nN50 M30", "gen.mill.haas");
   p = A.planRenumber({ ...base, start:100 });

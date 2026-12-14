@@ -363,18 +363,20 @@ function deleteLine(){
 }
 // The labels other lines point to (M97 P1000, CALL O1200, GOTO N90, G85 N80, IF [..] NEND, Fanuc GOTO 100): renumbering
 // keeps those lines' names, so the calls and jumps still find them.
-function referencedLabels(){
-  const out = new Set();
-  doc.forEach(t => {
-    const c = callTarget(t); if (c!=null) out.add(c);
+// The lines that calls and jumps point to: Map(label key → { calls:[li], jumps:[li] }), the lines they come from
+function labelRefs(){
+  const out = new Map(), add = (key, kind, li) => { if (!out.has(key)) out.set(key, { calls:[], jumps:[] }); out.get(key)[kind].push(li); };
+  doc.forEach((t, li) => {
+    const c = callTarget(t); if (c!=null) add(c, "calls", li);
     t.forEach((w, k) => {
-      if (SYNTAX!=="fagor8055" && refN(t, k)) out.add(labelKey(w));
-      const g = /^(?:IF\s*\[.*\]\s*)?GOTO\s*(\d+)$/.exec(w); if (g) out.add("N" + parseInt(g[1]));
-      const n = /^IF\s*\[.*\]\s*(N[A-Z0-9]+)$/.exec(w); if (n) out.add(labelKey(n[1]));
+      if (SYNTAX!=="fagor8055" && refN(t, k)) add(labelKey(w), "jumps", li);
+      const g = /^(?:IF\s*\[.*\]\s*)?GOTO\s*(\d+)$/.exec(w); if (g) add("N" + parseInt(g[1]), "jumps", li);
+      const n = /^IF\s*\[.*\]\s*(N[A-Z0-9]+)$/.exec(w); if (n) add(labelKey(n[1]), "jumps", li);
     });
   });
   return out;
 }
+const referencedLabels = () => new Set(labelRefs().keys());
 // Where a line's N word is (after a block delete "/"), whether the line can take one, and its number when it's N and digits
 const nPos = t => /^\/\d?$/.test(t[0] || "") ? 1 : 0;
 const numberable = t => t.length && !/^[O%]/.test(t[0]) && !t.every(w => isComment(w) || !/^[A-Z#\/]/.test(w)) && !(t.length===1 && /^\/\d?$/.test(t[0]));

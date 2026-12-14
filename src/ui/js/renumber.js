@@ -43,7 +43,7 @@ const subTitle = sp => { const c = (doc[sp.s] || []).find(isComment); return c ?
    zeros, toolJump, subs:{ label:{start, inc} }, calls, jumps, add }. Returns { doc, newN:Map(li → number),
    changed:Set, dups:Set, warn:[], bad, step, lo, hi, subs } without changing the program. */
 function planRenumber(o){
-  const copy = doc.map(t => t.slice()), refs = referencedLabels(), max = maxN(), newN = new Map(), strip = new Set(), cleared = new Set();
+  const copy = doc.map(t => t.slice()), refs = labelRefs(), max = maxN(), newN = new Map(), strip = new Set(), cleared = new Set();
   const subs = o.kind==="prog" ? subprograms() : [], callLabels = new Set(subs.filter(s => s.num!=null).map(s => s.label));
   const res = { doc:copy, newN, changed:new Set(), dups:new Set(), warn:[], bad:null, subs };
   // Which lines of a stretch get a number (todo), lose theirs (strip) or keep theirs
@@ -54,9 +54,11 @@ function planRenumber(o){
       const w = t[nPos(t)], has = isSeqWord(w), key = has ? labelKey(w) : null;
       if (has && numOf(w)==null) continue;   // an Okuma name (NA1)
       if (key && refs.has(key)){
-        if (o.kind==="sel") continue;
+        // a called line moves when the calls follow it, a jumped-to line when the jumps do
+        const r = refs.get(key), follow = (!r.calls.length || o.calls) && (!r.jumps.length || o.jumps);
+        if (o.kind==="sel"){ if (follow) todo.push(i); continue; }
         if (seg?.sub && i===seg.sub.s && callLabels.has(key)){ if (o.calls) todo.push(i); continue; }
-        if (!callLabels.has(key) && o.jumps){ todo.push(i); continue; }
+        if (!callLabels.has(key) && follow){ todo.push(i); continue; }
         continue;   // a line something points to keeps its number
       }
       const number = o.kind==="prog" ? o.number : "every";
@@ -168,7 +170,7 @@ const val = id => $(id)?.value.trim();
 const int = (id, d) => { const v = parseInt(val(id), 10); return isFinite(v) && v >= 0 ? v : d; };
 function readOpts(){
   const o = { kind:ctx.kind, a:ctx.a, b:ctx.b, mode:$("rn-fit").checked ? "fit" : "start", start:int("rn-start", 10), inc:Math.max(1, int("rn-inc", 10)),
-    skip:$("rn-skip").checked, clear:$("rn-clear").checked, add:true, calls:true, jumps:false, number:"every", zeros:0, toolJump:0 };
+    skip:$("rn-skip").checked, clear:$("rn-clear").checked, add:true, calls:$("rn-calls")?.checked ?? true, jumps:$("rn-jumps")?.checked ?? false, number:"every", zeros:0, toolJump:0 };
   if (ctx.kind==="prog"){
     Object.assign(o, { number:val("rn-number"), zeros:$("rn-zeros").checked ? int("rn-digits", 4) : 0, toolJump:$("rn-tj").checked ? int("rn-tjv", 100) : 0,
       calls:$("rn-calls")?.checked ?? true, jumps:$("rn-jumps").checked, add:$("rn-add").checked, subs:{} });
@@ -233,8 +235,11 @@ function openRenumber(kind){
     dlg.querySelector(".rnd").classList.remove("rnd2");
     const sa = seqOf(doc[r[0]]), sb = seqOf(doc[r[1]]);
     body.innerHTML = `<div class="rsub">Lines ${r[0] + 1}${n > 1 ? " to " + (r[1] + 1) : ""}${sa && sb ? ` (${sa}${n > 1 ? " to " + sb : ""})` : ""}.</div>`
-      + `<fieldset><legend>Numbers</legend>${nums}</fieldset>${skip}<div id="rn-state"></div><div id="rn-prev" class="rnsel"></div>`;
-    $("rn-note").textContent = "Lines that calls and jumps point to keep their numbers.";
+      + `<fieldset><legend>Numbers</legend>${nums}</fieldset>${skip}`
+      + chk("rn-calls", PREFS.calls, "Renumber lines that are called, and change the calls to match (M97 P)")
+      + chk("rn-jumps", PREFS.jumps, "Renumber lines that GOTO and IF jump to, and change the jumps to match")
+      + `<div id="rn-state"></div><div id="rn-prev" class="rnsel"></div>`;
+    $("rn-note").textContent = isOkuma() ? "Okuma names (NA1) keep their names. Ctrl+Z undoes it." : "Ctrl+Z undoes it.";
   } else {
     $("rn-title").textContent = "Renumber program";
     dlg.querySelector(".rnd").classList.add("rnd2");
@@ -264,7 +269,7 @@ function openRenumber(kind){
 function applyRenumber(){
   const p = ctx?.plan; if (!p || p.bad) return;
   const o = readOpts();
-  PREFS = { ...PREFS, skip:o.skip, clear:o.clear, ...(ctx.kind==="prog" ? { mode:o.mode, start:o.start, inc:o.inc, number:o.number, zeros:o.zeros, toolJump:o.toolJump, calls:o.calls, jumps:o.jumps, add:o.add } : {}) };
+  PREFS = { ...PREFS, skip:o.skip, clear:o.clear, calls:o.calls, jumps:o.jumps, ...(ctx.kind==="prog" ? { mode:o.mode, start:o.start, inc:o.inc, number:o.number, zeros:o.zeros, toolJump:o.toolJump, add:o.add } : {}) };
   savePrefs();
   hideDialog(dlg);
   if (!p.changed.size){ setMsg("The numbers are already like that."); return; }
