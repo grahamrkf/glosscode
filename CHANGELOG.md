@@ -4,6 +4,17 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
+### Renumbering
+- Lines skipped because they have no machine action (comments, variable settings such as `#110=1`) now lose their N number by default, so their old numbers can't clash with the new ones. Untick "Take the N number off the lines skipped" to keep them.
+- Renumber selected lines can now move lines that are called (M97 P) and lines that GOTO and IF jump to, with the calls and jumps changed to match, like Program › Renumber.
+- When a selection's new numbers run into the lines after it, those lines can be renumbered too: until there's room (the default) or to the end of the program or subprogram.
+- The P and Q of lathe contour cycles (G70 to G73, e.g. `G71 P30 Q50`) now follow their lines when they're renumbered. Before, they were left pointing at the old numbers.
+
+### Editor
+- N numbers that calls, jumps or contour cycles point to are shown in bold purple. Hover over one to see where it's called from.
+
 ## [0.9.0] - 2026-12-11
 
 ### Layout

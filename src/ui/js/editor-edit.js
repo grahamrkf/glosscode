@@ -363,18 +363,29 @@ function deleteLine(){
 }
 // The labels other lines point to (M97 P1000, CALL O1200, GOTO N90, G85 N80, IF [..] NEND, Fanuc GOTO 100): renumbering
 // keeps those lines' names, so the calls and jumps still find them.
-function referencedLabels(){
-  const out = new Set();
-  doc.forEach(t => {
-    const c = callTarget(t); if (c!=null) out.add(c);
+// The words of a contour cycle that name its first and last lines (G71 P30 Q50 on a Fanuc or Haas lathe: the
+// cycle's "labels" in the control definition): [{ k: word index, n: line number }]. Not a profile in another program.
+function cycleLabelWords(t){
+  const c = t.find(w => /^G\d/.test(w) && DIALECT.cycles?.[pad2(w)]?.labels), def = c && DIALECT.cycles[pad2(c)];
+  if (!def || (def.labelProgram && t.some(w => w[0]===def.labelProgram))) return [];
+  return t.flatMap((w, k) => def.labels.includes(w[0]) && /^[A-Z]\d+$/.test(w) ? [{ k, n:parseInt(w.slice(1), 10) }] : []);
+}
+// The lines that calls, jumps and contour cycles point to: Map(label key → { calls:[li], jumps:[li], cycles:[li] }),
+// the lines they come from
+function labelRefs(){
+  const out = new Map(), add = (key, kind, li) => { if (!out.has(key)) out.set(key, { calls:[], jumps:[], cycles:[] }); out.get(key)[kind].push(li); };
+  doc.forEach((t, li) => {
+    const c = callTarget(t); if (c!=null) add(c, "calls", li);
+    for (const r of cycleLabelWords(t)) add(labelKey("N" + r.n), "cycles", li);
     t.forEach((w, k) => {
-      if (SYNTAX!=="fagor8055" && refN(t, k)) out.add(labelKey(w));
-      const g = /^(?:IF\s*\[.*\]\s*)?GOTO\s*(\d+)$/.exec(w); if (g) out.add("N" + parseInt(g[1]));
-      const n = /^IF\s*\[.*\]\s*(N[A-Z0-9]+)$/.exec(w); if (n) out.add(labelKey(n[1]));
+      if (SYNTAX!=="fagor8055" && refN(t, k)) add(labelKey(w), "jumps", li);
+      const g = /^(?:IF\s*\[.*\]\s*)?GOTO\s*(\d+)$/.exec(w); if (g) add("N" + parseInt(g[1]), "jumps", li);
+      const n = /^IF\s*\[.*\]\s*(N[A-Z0-9]+)$/.exec(w); if (n) add(labelKey(n[1]), "jumps", li);
     });
   });
   return out;
 }
+const referencedLabels = () => new Set(labelRefs().keys());
 // Where a line's N word is (after a block delete "/"), whether the line can take one, and its number when it's N and digits
 const nPos = t => /^\/\d?$/.test(t[0] || "") ? 1 : 0;
 const numberable = t => t.length && !/^[O%]/.test(t[0]) && !t.every(w => isComment(w) || !/^[A-Z#\/]/.test(w)) && !(t.length===1 && /^\/\d?$/.test(t[0]));
@@ -384,8 +395,8 @@ const maxN = () => isOkuma() ? 9999 : 99999;
 // N numbers for the lines todo (in a…b), fitting them between the N numbers before and after: by N_STEP when there's
 // room, otherwise by the largest step that fits, skipping numbers other lines have. Returns { ns, step, lo, hi } or
 // { msg, lo, hi } when there's no room.
-function fitNs(a, b, todo){
-  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
+function fitNs(a, b, todo, free){   // free: lines whose N is about to come off, so their numbers can be used
+  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i) && !free?.has(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
   let lo = 0, hi = maxN() + 1;
   for (let i = a - 1; i >= 0; i--){ const n = nNum(doc[i]); if (n!=null){ lo = n; break; } }
   for (let i = b + 1; i < doc.length; i++){ const n = nNum(doc[i]); if (n!=null && n > lo){ hi = n; break; } }

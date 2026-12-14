@@ -282,6 +282,7 @@ select.wsel{font:13px var(--w-ui);border:1px solid var(--c-d1d1d1);border-radius
 .ln.rjump{box-shadow:inset 0 -2px 0 var(--c-bdbdbd)}   /* View › Run line count: the count jumps after a hidden call */
 .layout-text .r.gc .gut .pm{float:left;margin:1px 0 0 2px;width:14px;height:14px;font-size:9.5px;line-height:14px}
 .layout-text .tn{width:7ch;flex:none;color:var(--ink-n);cursor:text}
+.layout-text .tn.tgt{color:var(--c-8a3ffc);font-weight:600}   /* an N number that calls or jumps point to */
 .layout-text .tc{flex:0 1 auto;min-width:0;cursor:text;white-space:pre;overflow:hidden;text-overflow:clip}
 .layout-text .tc:has(input){flex:1 1 auto}
 .layout-text .r.gc{cursor:text}
