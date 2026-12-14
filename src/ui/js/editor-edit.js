@@ -384,8 +384,8 @@ const maxN = () => isOkuma() ? 9999 : 99999;
 // N numbers for the lines todo (in a…b), fitting them between the N numbers before and after: by N_STEP when there's
 // room, otherwise by the largest step that fits, skipping numbers other lines have. Returns { ns, step, lo, hi } or
 // { msg, lo, hi } when there's no room.
-function fitNs(a, b, todo){
-  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
+function fitNs(a, b, todo, free){   // free: lines whose N is about to come off, so their numbers can be used
+  const used = new Set(); doc.forEach((t, i) => { if (!todo.includes(i) && !free?.has(i)){ const w = t[nPos(t)]; if (isSeqWord(w)) used.add(labelKey(w)); } });
   let lo = 0, hi = maxN() + 1;
   for (let i = a - 1; i >= 0; i--){ const n = nNum(doc[i]); if (n!=null){ lo = n; break; } }
   for (let i = b + 1; i < doc.length; i++){ const n = nNum(doc[i]); if (n!=null && n > lo){ hi = n; break; } }

@@ -135,13 +135,28 @@ eq(A.doc.map(t => A.nCols(t)), [2, 2, 0, 1], "/N50 and /2N60 sit in the N column
   eq([p.bad, p.doc[9][0]], [null, "N70"], "fit stays under the subprogram");
   A.run("N10 G00 X0.\nN20 #1=1\nN30 X1.\nN40 IF [#1 EQ 1] GOTO 30\nN50 M30", "gen.mill.haas");
   p = A.planRenumber({ ...base, jumps:true, start:100 });
-  eq(p.doc.map(t => t.join(" ")), ["N100 G00 X0.", "N20 #1=1", "N110 X1.", "N120 IF [#1 EQ 1] GOTO 110", "N130 M30"], "GOTO follows its line when asked; the variable line keeps its number");
+  eq(p.doc.map(t => t.join(" ")), ["N100 G00 X0.", "#1=1", "N110 X1.", "N120 IF [#1 EQ 1] GOTO 110", "N130 M30"], "GOTO follows its line when asked; the skipped variable line loses its N");
   // A selection: fit between neighbours, or a start number that runs into another line's
   A.run("N10 G00 X0.\nX1.\nX2.\nN20 X3.\nN30 M30", "gen.mill.haas");
   p = A.planRenumber({ kind:"sel", a:1, b:2, mode:"fit", skip:true });
   eq([...p.newN.values()], [14, 18], "fit between N10 and N20");
   p = A.planRenumber({ kind:"sel", a:1, b:2, mode:"start", start:20, inc:10 });
   eq([p.warn.length, p.dups.has(3)], [1, true], "N20 and N30 are taken");
+  // Skipped variable lines lose their old N, so it can't clash with the new numbers (on by default, can be turned off)
+  A.run("N100 G00 X0.\nN230 #110=1\nN240 M97 P1000\nN270 #110=2\nN250 M97 P1000\nN310 #110=3\nN260 M97 P1000\nN326 #110=4\nN280 M30\nN1000 G01 X1. F20.\nN1010 M99", "gen.mill.haas");
+  p = A.planRenumber({ ...base, start:10 });
+  eq(p.doc.slice(0, 9).map(t => t.join(" ")), ["N10 G00 X0.", "#110=1", "N20 M97 P1000", "#110=2", "N30 M97 P1000", "#110=3", "N40 M97 P1000", "#110=4", "N50 M30"], "the #110= lines lose their N");
+  eq([p.warn, p.bad, p.cleared.size], [[], null, 4], "no overlaps, four cleared");
+  p = A.planRenumber({ ...base, start:200, inc:10, clear:false });
+  eq([p.doc[1][0], p.warn.length], ["N230", 1], "with clear off they keep their numbers and clash");
+  p = A.planRenumber({ kind:"sel", a:1, b:7, mode:"fit", skip:true });
+  eq([p.warn, p.doc[1][0], p.doc[2][0], p.cleared.size], [[], "#110=1", "N110", 4], "a selection clears them too and fits in their old numbers' room");
+  p = A.planRenumber({ kind:"sel", a:1, b:1, mode:"fit", skip:true });
+  eq([p.bad, p.changed.size], [null, 1], "a selection of only a variable line just clears its N");
+  // A variable line that a GOTO points to keeps its number
+  A.run("N10 G00 X0.\nN20 #1=1\nN30 X1.\nN40 IF [#1 EQ 1] GOTO 20\nN50 M30", "gen.mill.haas");
+  p = A.planRenumber({ ...base, start:100 });
+  eq(p.doc[1][0], "N20", "a line a jump points to keeps its N");
 }
 
 // Colours: none written as #rrggbb outside css/theme.css, and theme.css matches scripts/make-theme.mjs.

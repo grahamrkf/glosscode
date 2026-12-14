@@ -7,7 +7,8 @@
    - The whole program: the same, plus a jump to the next 100 or 1000 at each tool change, a start and increment for
      each subprogram in the file (the calls to it are changed to match), N on every line, only on tool changes or on
      none, leading zeros, and GOTO / IF jumps changed to match.
-   Both can skip lines with no machine action (comments and variable settings). Klartext numbers its blocks 0, 1, 2 …,
+   Both can skip lines with no machine action (comments and variable settings), and take the N off the ones skipped
+   (on by default) so their old numbers can't clash with the new ones. Klartext numbers its blocks 0, 1, 2 …,
    so Program › Renumber there numbers every block without the dialog (renumber() in js/editor-edit.js). */
 (() => {
 const dlg = $("rndlg"), body = $("rn-body");
@@ -38,11 +39,11 @@ const subStart = sp => sp.num ?? (() => { for (let i = sp.s; i <= sp.e; i++){ co
 const lineName = li => { const w = seqOf(doc[li]); return w || "line " + (li + 1); };
 const subTitle = sp => { const c = (doc[sp.s] || []).find(isComment); return c ? c.replace(/^\(|\)$/g, "").trim() : ""; };
 
-/* The plan. o: { kind:"sel"|"prog", a, b (sel), mode:"fit"|"start", start, inc, skip, number:"every"|"tools"|"none",
+/* The plan. o: { kind:"sel"|"prog", a, b (sel), mode:"fit"|"start", start, inc, skip, clear (skipped lines lose their N), number:"every"|"tools"|"none",
    zeros, toolJump, subs:{ label:{start, inc} }, calls, jumps, add }. Returns { doc, newN:Map(li → number),
    changed:Set, dups:Set, warn:[], bad, step, lo, hi, subs } without changing the program. */
 function planRenumber(o){
-  const copy = doc.map(t => t.slice()), refs = referencedLabels(), max = maxN(), newN = new Map(), strip = new Set();
+  const copy = doc.map(t => t.slice()), refs = referencedLabels(), max = maxN(), newN = new Map(), strip = new Set(), cleared = new Set();
   const subs = o.kind==="prog" ? subprograms() : [], callLabels = new Set(subs.filter(s => s.num!=null).map(s => s.label));
   const res = { doc:copy, newN, changed:new Set(), dups:new Set(), warn:[], bad:null, subs };
   // Which lines of a stretch get a number (todo), lose theirs (strip) or keep theirs
@@ -60,7 +61,7 @@ function planRenumber(o){
       }
       const number = o.kind==="prog" ? o.number : "every";
       if (number==="none" || (number==="tools" && !seg?.sub && !isToolLine(t))){ if (has) strip.add(i); continue; }
-      if (number==="every" && o.skip && inactive(t)) continue;
+      if (number==="every" && o.skip && inactive(t)){ if (has && o.clear!==false){ strip.add(i); cleared.add(i); } continue; }
       if (!has && o.add===false && !(number==="tools" && isToolLine(t))) continue;
       todo.push(i);
     }
@@ -77,10 +78,11 @@ function planRenumber(o){
   };
   if (o.kind==="sel"){
     const todo = pick(o.a, o.b);
-    if (!todo.length){ res.bad = "Nothing to renumber: these lines are comments, variable settings, or lines that other lines point to."; return res; }
+    if (!todo.length && !strip.size){ res.bad = "Nothing to renumber: these lines are comments, variable settings, or lines that other lines point to."; return res; }
     let ns;
-    const f = fitNs(o.a, o.b, todo); res.lo = f.lo; res.hi = f.hi; res.step = f.step;
-    if (o.mode==="fit"){
+    const f = fitNs(o.a, o.b, todo, strip); res.lo = f.lo; res.hi = f.hi; res.step = f.step;
+    if (!todo.length) ns = [];
+    else if (o.mode==="fit"){
       if (!f.ns){ res.bad = f.msg; return res; }
       ns = f.ns;
     } else ns = count(todo, o.start, o.inc, 0);
@@ -122,6 +124,7 @@ function planRenumber(o){
     if (isOkuma() && w.length > 5) res.bad = `${w} is too long: Okuma sequence names are up to four characters after the N.`;
   }
   for (const i of strip){ const t = copy[i]; t.splice(nPos(t), 1); res.changed.add(i); }
+  res.cleared = cleared;
   // The calls (M97 P1000) and, when asked, GOTO and IF jumps follow the lines they point to
   if (moved.size) copy.forEach((t, li) => {
     const lb = callTarget(doc[li]);
@@ -158,14 +161,14 @@ function planRenumber(o){
 
 // The Renumber dialog
 let ctx = null;   // { kind, a, b }
-let PREFS = { mode:"fit", start:10, inc:10, skip:true, number:"every", zeros:0, toolJump:0, calls:true, jumps:false, add:true };
+let PREFS = { mode:"fit", start:10, inc:10, skip:true, clear:true, number:"every", zeros:0, toolJump:0, calls:true, jumps:false, add:true };
 window.loadRenumberPrefs = p => { if (p && typeof p==="object") PREFS = { ...PREFS, ...p }; };
 const savePrefs = () => window.saveRenumberPrefs?.({ ...PREFS, start:undefined, inc:undefined, mode:undefined });
 const val = id => $(id)?.value.trim();
 const int = (id, d) => { const v = parseInt(val(id), 10); return isFinite(v) && v >= 0 ? v : d; };
 function readOpts(){
   const o = { kind:ctx.kind, a:ctx.a, b:ctx.b, mode:$("rn-fit").checked ? "fit" : "start", start:int("rn-start", 10), inc:Math.max(1, int("rn-inc", 10)),
-    skip:$("rn-skip").checked, add:true, calls:true, jumps:false, number:"every", zeros:0, toolJump:0 };
+    skip:$("rn-skip").checked, clear:$("rn-clear").checked, add:true, calls:true, jumps:false, number:"every", zeros:0, toolJump:0 };
   if (ctx.kind==="prog"){
     Object.assign(o, { number:val("rn-number"), zeros:$("rn-zeros").checked ? int("rn-digits", 4) : 0, toolJump:$("rn-tj").checked ? int("rn-tjv", 100) : 0,
       calls:$("rn-calls")?.checked ?? true, jumps:$("rn-jumps").checked, add:$("rn-add").checked, subs:{} });
@@ -175,10 +178,10 @@ function readOpts(){
 }
 function preview(p){
   if (ctx.kind==="sel"){
-    const rows = [...p.newN.keys()];
+    const rows = [...p.newN.keys(), ...p.cleared].sort((a, b) => a - b);
     return `<table class="rnprev"><thead><tr><th>Line</th><th>Now</th><th>New</th><th>Code</th></tr></thead><tbody>`
       + rows.slice(0, 200).map(i => { const t = p.doc[i], nc = nCols(t);
-        return `<tr class="${p.dups.has(i) ? "ov" : ""}"><td class="ui">${i + 1}</td><td class="old">${esc(seqOf(doc[i]) || "–")}</td><td class="res">${esc(t.slice(0, nc).join(""))}</td><td>${esc(codeText(t.slice(nc)))}</td></tr>`; }).join("")
+        return `<tr class="${p.dups.has(i) ? "ov" : ""}"><td class="ui">${i + 1}</td><td class="old">${esc(seqOf(doc[i]) || "–")}</td><td class="res">${esc(t.slice(0, nc).join("")) || "–"}</td><td>${esc(codeText(t.slice(nc)))}</td></tr>`; }).join("")
       + `</tbody></table>${rows.length > 200 ? `<div class="rsub">and ${rows.length - 200} more</div>` : ""}`;
   }
   const subOf = i => p.subs.some(s => i >= s.s && i <= s.e);
@@ -198,6 +201,7 @@ function update(){
     p.subs.forEach((s, i) => { const r = $("rn-sr-" + i); if (r) r.textContent = s.result ? range(s.result[0]===s.result[1] ? [s.result[0]] : s.result).replace(" to ", "–") : "–"; });
     $("rn-tj").disabled = $("rn-tjv").disabled = val("rn-number")!=="every";
   }
+  $("rn-clear").disabled = !$("rn-skip").checked || (ctx.kind==="prog" && val("rn-number")!=="every");
   const st = $("rn-state");
   if (p.bad){ st.className = "warn"; st.textContent = "⚠ " + p.bad; }
   else if (p.warn.length){ st.className = "warn"; st.innerHTML = p.warn.map(w => "⚠ " + esc(w)).join("<br>"); }
@@ -222,7 +226,8 @@ function openRenumber(kind){
   const nums = `<label><input type="radio" name="rn-m" id="rn-fit"${fit ? " checked" : ""}> <span id="rn-fitl">Fit</span></label>`
     + `<div class="hint" id="rn-fith"></div>`
     + `<label><input type="radio" name="rn-m" id="rn-st"${fit ? "" : " checked"}> Start at <input type="text" id="rn-start" value="${kind==="sel" ? (() => { for (let i = r[0] - 1; i >= 0; i--){ const v = numOf(seqOf(doc[i])); if (v!=null) return v + N_STEP; } return N_STEP; })() : PREFS.start ?? 10}" inputmode="numeric"> Increment <input type="text" id="rn-inc" value="${PREFS.inc ?? N_STEP}" inputmode="numeric"></label>`;
-  const skip = chk("rn-skip", PREFS.skip, "Skip lines with no machine action (comments, variable settings)");
+  const skip = chk("rn-skip", PREFS.skip, "Skip lines with no machine action (comments, variable settings)")
+    + `<label class="sub">${chk("rn-clear", PREFS.clear, "Take the N number off the lines skipped").replace(/^<label>|<\/label>$/g, "")}</label>`;
   if (kind==="sel"){
     $("rn-title").textContent = `Renumber ${n===1 ? "1 line" : n + " lines"}`;
     dlg.querySelector(".rnd").classList.remove("rnd2");
@@ -259,7 +264,7 @@ function openRenumber(kind){
 function applyRenumber(){
   const p = ctx?.plan; if (!p || p.bad) return;
   const o = readOpts();
-  PREFS = { ...PREFS, skip:o.skip, ...(ctx.kind==="prog" ? { mode:o.mode, start:o.start, inc:o.inc, number:o.number, zeros:o.zeros, toolJump:o.toolJump, calls:o.calls, jumps:o.jumps, add:o.add } : {}) };
+  PREFS = { ...PREFS, skip:o.skip, clear:o.clear, ...(ctx.kind==="prog" ? { mode:o.mode, start:o.start, inc:o.inc, number:o.number, zeros:o.zeros, toolJump:o.toolJump, calls:o.calls, jumps:o.jumps, add:o.add } : {}) };
   savePrefs();
   hideDialog(dlg);
   if (!p.changed.size){ setMsg("The numbers are already like that."); return; }
@@ -267,7 +272,8 @@ function applyRenumber(){
   p.doc.forEach((t, i) => { if (p.changed.has(i)) doc[i] = t; });
   translateAll(); render();
   const ns = [...p.newN.values()].sort((a, b) => a - b);
-  setMsg(`Renumbered ${p.newN.size} line${p.newN.size===1 ? "" : "s"}${ns.length ? ", " + range(ns) : ""}.${p.warn.length ? " Some numbers are on two lines: see the warning in Problems." : ""} Ctrl+Z undoes it.`);
+  const nc = p.cleared?.size || 0;
+  setMsg(`Renumbered ${p.newN.size} line${p.newN.size===1 ? "" : "s"}${ns.length ? ", " + range(ns) : ""}${nc ? `, and took the N off ${nc} skipped line${nc===1 ? "" : "s"}` : ""}.${p.warn.length ? " Some numbers are on two lines: see the warning in Problems." : ""} Ctrl+Z undoes it.`);
 }
 body.addEventListener("input", update);
 body.addEventListener("change", update);
