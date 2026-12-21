@@ -891,18 +891,12 @@ function setSimX(on){
   $("main").classList.toggle("simx", on);
   if (on) $("simbig").appendChild(panel);
   else $("side").prepend(panel);
-  sizeV1();
+  drawFolds(); sizePanes();
   $("s-big").setAttribute("aria-pressed", on);
   $("s-big").firstElementChild.textContent = on ? "⤡" : "⤢";
   $("s-big").title = on ? "Back to the normal view (Ctrl+Shift+E)" : "Expanded simulation view (Ctrl+Shift+E)";
   render(); scrollToLn(ed.querySelector(`.ln[data-key="m${curLine}"]`));
   setMsg(on ? "Expanded view. Ctrl+Shift+E or the Simulation button goes back." : "");
-}
-// The toolpath's size: fixed in the side column, the size of its box in the expanded view and the tall and phone layouts
-function sizeV1(){
-  const v1 = $("v1");
-  if (simX || layout!=="wide") v1.removeAttribute("height");
-  else { v1.setAttribute("viewBox", "0 0 278 128"); v1.setAttribute("height", "128"); }
 }
 $("s-opt").onclick = () => setSimOpt(!simOpt);
 $("s-bd").onclick = () => setSimBD(!simBD);
@@ -920,7 +914,6 @@ function showButtonState(){
   b.title = "What the toolpath shows" + (off.length ? `. Hidden now: ${off.join(" and ")}` : ": rapid moves, moves after the selected line, cutter comp side, colours");
 }
 $("s-show").onclick = e => popMenu(e.currentTarget, TOOLPATH_ITEMS);
-window.addEventListener("resize", () => { if ((simX || layout!=="wide") && activeTab >= 0) drawViews(); });
 
 $("probs-l").addEventListener("mousedown", e => {
   const r = e.target.closest(".pr");
