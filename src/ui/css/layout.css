@@ -3,15 +3,46 @@
 .pplay,.ptabs{display:none}
 .panel .h .msum{display:none}
 
-/* Tall: the side column moves under the code. Toolpath and Timeline side by side, Active modes below them. */
+/* The bars between the panes (js/layout.js, GRIPS): a thin strip over the edge, with a short mark in the middle */
+.grip{position:relative;z-index:5;touch-action:none;outline:0}
+.grip::before{content:"";position:absolute;inset:-1px}
+.grip::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:2px;background:var(--c-b9b9b9);transition:background .15s}
+.grip:hover,.grip.on,.grip:focus-visible{background:var(--c-9cc3ec)}
+.grip:hover::after,.grip.on::after,.grip:focus-visible::after{background:var(--c-0f6cbd)}
+#side-grip{grid-column:2;grid-row:1;justify-self:start;width:6px;margin-left:-4px;cursor:col-resize}
+#side-grip::after{width:3px;height:32px}
+#code-grip{display:none;grid-column:1;grid-row:2;align-self:start;height:6px;margin-top:-3px;cursor:row-resize}
+#probs-grip{position:absolute;left:0;right:0;top:-4px;height:6px;cursor:row-resize}
+#simpanel{position:relative}
+#tp-grip{position:absolute;left:0;right:0;bottom:-3px;height:6px;cursor:row-resize}
+.main.simx #tp-grip,.lay-tall #tp-grip{display:none}
+#code-grip::after,#probs-grip::after,#tp-grip::after{width:32px;height:3px}
+.probs.empty #probs-grip{display:none}
+.main.simx #side-grip{grid-row:1 / 3}
+.main.simx #code-grip{display:block}
+@media (pointer:coarse){ .grip::before{inset:-9px} .grip::after{background:var(--c-888888)} }
+
+/* Tall: the side column moves under the code. Toolpath and Active modes side by side, the Timeline across below them. */
 .lay-tall .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .lay-tall .edwrap{grid-column:1;grid-row:1;border-right:0}
-.lay-tall .side{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;max-height:58vh;overflow:auto;border-top:1px solid var(--c-d1d1d1)}
-.lay-tall #simpanel{grid-column:1;grid-row:1;border-right:1px solid var(--c-e5e5e5);min-width:0}
-.lay-tall #tlpanel{grid-column:2;grid-row:1;min-width:0}
-.lay-tall #modespanel{grid-column:1 / 3;grid-row:2}
-.lay-tall #infopanel{grid-column:1 / 3;grid-row:3}
+.lay-tall .side{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);max-height:58vh;overflow:auto;border-top:1px solid var(--c-d1d1d1)}
+.lay-tall .main.hasvars .side{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lay-tall #simpanel{grid-column:1;grid-row:1;min-width:0}
+/* Active modes doesn't count toward the row's height: it's as tall as the toolpath beside it, and scrolls */
+.lay-tall #modespanel{grid-column:2;grid-row:1;border-left:1px solid var(--c-e5e5e5);box-sizing:border-box;min-width:0;height:0;min-height:100%}
+.lay-tall .main.tstack #simpanel{grid-column:1 / 3}
+.lay-tall .main.tstack #modespanel{grid-column:1 / 3;grid-row:2;border-left:0;height:auto;min-height:0}
+.lay-tall #tlpanel{grid-column:1 / 3;grid-row:3;min-width:0}
+.lay-tall #infopanel{grid-column:1 / 3;grid-row:4}
 .lay-tall #v1{height:200px}
+/* A height set by dragging: the toolpath takes what the other panels leave */
+.lay-tall .side.sized{max-height:none;grid-template-rows:minmax(230px,1fr) auto auto auto}
+.lay-tall .side.sized .vbox{flex:1 1 0;min-height:0;display:flex}
+.lay-tall .side.sized #v1{flex:1 1 0;min-height:0;height:auto}
+.lay-tall .side.sized #infopanel{box-sizing:border-box;height:58px;overflow:auto}
+.lay-tall #side-grip{grid-column:1;grid-row:2;justify-self:stretch;align-self:start;width:auto;height:6px;margin:-3px 0 0;cursor:row-resize}
+.lay-tall #side-grip::after{width:32px;height:3px}
+.lay-tall .main:has(#simpanel.folded) #side-grip{display:none}
 .lay-tall .side .panel > .h{cursor:pointer;user-select:none}
 .lay-tall .side .panel > .h:first-child::before{content:"▾";color:var(--c-888888);font-size:10px;width:14px;flex:none}
 .lay-tall .side .panel > .h:first-child{justify-content:flex-start;gap:4px}
@@ -20,14 +51,21 @@
 .lay-tall .side .panel.folded > :not(.h:first-child){display:none}
 .lay-tall #modespanel.folded .h > span:not(.msum){display:none}
 .lay-tall #modespanel.folded .h .msum{display:block;margin-left:auto;font:12px var(--w-mono);color:var(--c-555555);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-/* Expanded view when tall: the toolpath on top, the code under it, Timeline and Active modes at the bottom */
-.lay-tall .main.simx{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr) auto}
+/* Expanded view when tall: the toolpath with Active modes beside it on top, the code under them, the Timeline at the
+   bottom. The side column's panels are placed in the main grid themselves; row 2 is for a folded Active modes. */
+.lay-tall .main.simx{grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,3fr) auto minmax(0,2fr) auto auto}
+.lay-tall .main.simx .side{display:contents}
+.lay-tall .main.simx .side .panel{background:var(--c-fafafa)}
 .lay-tall .main.simx .simbig{grid-column:1;grid-row:1;border-right:0}
-.lay-tall .main.simx .edwrap{grid-column:1;grid-row:2}
-.lay-tall .main.simx .side{grid-column:1;grid-row:3;border-left:0}
-.lay-tall .main.simx #tlpanel{grid-column:1 / 3}
+.lay-tall .main.simx.tstack .simbig{grid-column:1 / 3}
+.lay-tall .main.simx #modespanel{border-bottom-color:var(--c-e5e5e5)}
+.lay-tall .main.simx .edwrap{grid-column:1 / 3;grid-row:3}
+.lay-tall .main.simx #tlpanel{grid-row:4;border-top:1px solid var(--c-d1d1d1)}
+.lay-tall .main.simx #infopanel{grid-row:5}
 .lay-tall .main.simx #simpanel > .h:first-child::before{content:none}
 .lay-tall .main.simx #v1{height:auto}
+.lay-tall .main.simx #side-grip{display:none}
+.lay-tall .main.simx #code-grip{grid-column:1 / 3;grid-row:3}
 
 /* Phone: one view at a time, a tab bar at the bottom, the menus under ☰ */
 .lay-phone .menubar .mi{display:none}
@@ -42,10 +80,12 @@
 .lay-phone .main.pt-code .side,.lay-phone .main:not(.pt-code) .edwrap{display:none}
 .lay-phone .main:not(.pt-code) .side{grid-row:1;display:flex;flex-direction:column;overflow:auto}
 .lay-phone .main.pt-sim #modespanel,.lay-phone .main.pt-modes #simpanel,.lay-phone .main.pt-modes #tlpanel{display:none}
-.lay-phone .main.pt-sim #simpanel{flex:1 0 auto;min-height:300px;border-right:0}
+.lay-phone .main.pt-sim #simpanel{flex:1 0 auto;min-height:300px}
 .lay-phone .main.pt-sim .vbox{flex:1 1 0;min-height:0;display:flex}
 .lay-phone .main.pt-sim #v1{flex:1 1 0;min-height:0;height:auto}
+.lay-phone #modespanel{border-left:0;height:auto;min-height:0}
 .lay-phone .main.pt-modes #modespanel{flex:1}
+.lay-phone #side-grip{display:none}
 .lay-phone .side .panel > .h{cursor:default}
 .lay-phone .side .panel > .h:first-child::before{content:none}
 .lay-phone .pplay{display:flex;align-items:center;gap:6px;flex:none;height:46px;padding:0 10px;background:var(--c-ffffff);border-top:1px solid var(--c-e5e5e5);font:12px/1.3 var(--w-mono);color:var(--c-333333)}

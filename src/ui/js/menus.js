@@ -9,7 +9,7 @@ function setShow(m){
   render(); saveViewPrefs();
 }
 // View › Show gloss, File line numbers and Run line count are kept in settings.json, so GlossCode opens the way it was left.
-const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums, fold:[...layoutFold], earlier });
+const saveViewPrefs = () => window.saveViewPrefs?.({ gloss:showMode!=="gc", fileNums, runNums, folded:[...layoutFold], panes:paneSize, earlier });
 function setEarlier(v){
   earlier = v; saveViewPrefs(); showButtonState(); drawViews();
   setMsg(v==="fade" ? "The moves of earlier tools are drawn faded, so the tool cutting now stands out." : v==="hide" ? "Only the moves of the tool cutting now (and the moves to come) are drawn." : "Earlier tools' moves are drawn in full colour.");
@@ -19,7 +19,11 @@ window.loadViewPrefs = p => {
   if (typeof p.fileNums==="boolean") fileNums = p.fileNums;
   if (typeof p.runNums==="boolean") runNums = p.runNums;
   if (["normal", "fade", "hide"].includes(p.earlier)) earlier = p.earlier;
-  if (Array.isArray(p.fold)){ layoutFold = new Set(p.fold); if (typeof drawFolds==="function") drawFolds(); }
+  // "fold" is from 0.10.0 and earlier, where Active modes started folded, so its "modes" wasn't necessarily picked
+  if (Array.isArray(p.folded)) layoutFold = new Set(p.folded);
+  else if (Array.isArray(p.fold)) layoutFold = new Set(p.fold.filter(k => k!=="modes"));
+  if (p.panes && typeof p.panes==="object") paneSize = Object.fromEntries(Object.entries(p.panes).filter(([, v]) => v > 0 && isFinite(v)));
+  drawFolds(); sizePanes();
 };
 // Menu items: { label, fn, sc } runs fn; R(...) is one of a set of choices (a dot, only one is picked);
 // T(...) is an on/off setting (a tick box); { label, sub:[...] } opens a submenu; "-" a separator; { grp } a heading.
@@ -69,6 +73,7 @@ const MENUS = {
     T("File line numbers", () => fileNums, () => { fileNums = !fileNums; render(); saveViewPrefs(); }),
     T("Run line count", () => runNums, () => { runNums = !runNums; render(); saveViewPrefs(); setMsg(runNums ? "Run line count shown: the lines run so far, counting a subprogram's lines on every call. A grey line under a hidden call marks where the count jumps." : "Run line count hidden."); }),
     T("Problems panel", () => probsOpen, () => toggleProblems(), "Ctrl+Shift+M"),
+    { label:"Reset pane sizes", fn:() => resetPanes(), dis:() => !Object.keys(paneSize).length },
     "-",
     { label:"Collapse moves", sub:[
       { label:"Collapse all", fn:() => foldAll(true) },

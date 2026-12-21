@@ -48,10 +48,13 @@
             </div>
           </div>
           <div class="probs" id="probs">
+            <div class="grip" id="probs-grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the Problems panel" title="Drag to resize. Double-click for the usual size"></div>
             <div class="ph"><button class="tg" id="probs-tg" aria-label="Show or hide problems">▾</button><span>Problems</span><span id="probs-c" style="display:flex;gap:4px"></span><span class="phint">Click a problem to go to its line · Ctrl+Shift+M</span></div>
             <div class="pl" id="probs-l" role="list"></div>
           </div>
         </div>
+        <div class="grip" id="code-grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the program lines" title="Drag to resize. Double-click for the usual size"></div>
+        <div class="grip" id="side-grip" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Size of the simulation panels" title="Drag to resize. Double-click for the usual size"></div>
         <div class="side" id="side">
           <div class="panel" id="simpanel">
             <div class="h" id="v1h">Toolpath XY <span>top view</span></div>
@@ -64,6 +67,7 @@
             <div class="vbox" id="vbox"><svg id="v1" viewBox="0 0 278 128" height="128" aria-label="Toolpath. Drag to pan, scroll to zoom, Shift+drag to zoom to a box, double-click to fit."></svg>
               <div class="vzoom" role="toolbar" aria-label="Toolpath zoom"><button id="vz-in" title="Zoom in (or scroll up over the toolpath)">+</button><button id="vz-out" title="Zoom out (or scroll down over the toolpath)">−</button><button id="vz-box" aria-pressed="false" title="Zoom to a box: drag a rectangle around what you want to see (or Shift+drag)">⬚</button><button id="vz-fit" title="Fit the cutting moves (or double-click the toolpath). Rapid moves far away, like a home return, are left out of the fit">Fit</button><i class="vzsep"></i><button id="s-show" class="vshow" aria-haspopup="menu" aria-expanded="false" title="What the toolpath shows: rapid moves, moves after the selected line, cutter comp side, colours">Show ▾</button></div></div>
             <div class="tleg" id="tleg"></div>
+            <div class="grip" id="tp-grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the toolpath" title="Drag to resize. Double-click for the usual size"></div>
           </div>
           <div class="panel" id="tlpanel">
             <div class="h"><span id="tlh">Timeline</span><select id="tl-mode" class="tlmode" aria-label="What the timeline shows" title="What the timeline shows"></select></div>

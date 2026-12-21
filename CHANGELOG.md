@@ -11,6 +11,11 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 - G47 in the wrong plane is flagged: mills engrave in G17, lathes in G17 or G19.
 - On Haas lathes, G47's F reads per minute even in G99, and the simulation plunges along Z in G17 or X in G19, then returns to R. The text itself isn't drawn on lathes.
 
+### Layout
+- The panes can be resized: drag the bar between the program and the side panel, above Problems, or under the toolpath. In the expanded view, and in tall windows, the bar between the program and the simulation drags too. The bars also move with the arrow keys, and a double-click goes back to the usual size. View › Reset pane sizes puts them all back. The sizes are remembered.
+- The toolpath gets taller as the side panel gets wider, and Active modes and Variables go side by side when there's room.
+- In tall windows Active modes is beside the toolpath, and the Timeline has the whole width below them. The expanded view does the same. Active modes now starts unfolded there.
+
 ## [0.10.0] - 2026-12-14
 
 ### Renumbering

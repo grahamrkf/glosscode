@@ -15,7 +15,7 @@ export function loadPage(page = "src/ui/index.html"){
   });
   const ctx = { console, document:stub, navigator:stub, localStorage:stub, location:{ search:"", href:"" }, fetch:async () => ({ ok:false }),
     setTimeout:() => 0, setInterval:() => 0, clearInterval(){}, clearTimeout(){}, requestAnimationFrame(){}, getComputedStyle:() => stub,
-    matchMedia:() => stub, addEventListener(){}, URLSearchParams, Math, JSON };
+    matchMedia:() => stub, ResizeObserver:stub, addEventListener(){}, URLSearchParams, Math, JSON };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(scripts.join("\n;\n").replace(/^(const|let) /gm, "var ") + `
 ;globalThis.__api = { set doc(v){ doc = v; }, get view(){ return view; }, get lineState(){ return lineState; }, translateAll, checkProgram,
