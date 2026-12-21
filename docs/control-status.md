@@ -12,7 +12,7 @@ These need the manuals, which aren't reachable right now. They're set aside unti
 
 | Control | What's waiting |
 | --- | --- |
-| Haas NGC lathe ([#88](https://github.com/grahamrkf/glosscode/issues/88)) | G47 engraving with a live tool isn't drawn in the simulation, and its words read with their generic meanings (J as an arc center). Needs the manual's pages on which faces it engraves (2025 manual pp. 333, 343) and a decision on how to show text on the face, which the X–Z view can't show. |
+| Haas NGC lathe ([#88](https://github.com/grahamrkf/glosscode/issues/88)) | G47 engraving with a live tool: the simulation shows the plunge (along Z in G17, X in G19) but not the text, which needs a decision on how to show text the X–Z view can't. The 2025 manual (pp. 333, 343) should also say whether X and R are diameters in G19. |
 | Tormach PathPilot mill ([#99](https://github.com/grahamrkf/glosscode/issues/99)) | G47 engraving isn't drawn, and its words aren't checked. Needs the 1500MX manual (9.2.16) for which of P and Q is the text height and where the text comes from. |
 | Okuma OSP500L-G / 5000L-G lathe ([#92](https://github.com/grahamrkf/glosscode/issues/92)) | No code table. The manual is a 1987 scan with slashed zeros that OCR can't read reliably. |
 | Okuma OSP-E100L lathe ([#91](https://github.com/grahamrkf/glosscode/issues/91)) | Reviewed from the text layer only; its code tables haven't been checked against page images. M157 means something different on the E100L and the OSP500L-G. |

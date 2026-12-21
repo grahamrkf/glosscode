@@ -141,7 +141,7 @@ function cycleSketch(kind, labels, def){
     svg += [[[0,0],[L,0]], [[0,h],[L,h]], [[0,0],[0,h]], [[L,0],[L,h]]].map(([a, b]) => guide(...p(...a), ...p(...b))).join("");
     svg += `<text transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(-14)" font-size="66" textLength="${L-18}" lengthAdjust="spacingAndGlyphs" fill="none" stroke="${SKC.feed}" stroke-width="1.6" font-family="Segoe UI,system-ui,sans-serif">SN 123</text>`;
     svg += guide(x, y, 344, y) + `<path d="M${x+200},${y} A200,200 0 0 0 ${p(200, 0).map(v => v.toFixed(1)).join(",")}" fill="none" stroke="${SKC.lab}"/>` + label(x+212, y-18, "I");
-    svg += Dm(...p(-12, 0), ...p(-12, h)) + label(...p(-26, h/2-4), "J") + `<circle cx="${x}" cy="${y}" r="4" fill="${SKC.lab}"/>` + label(x, y+20, "X Y") + note(110, y+20, "plunges at E to Z, cuts at F") + note(24, 36, "seen from above");
+    svg += Dm(...p(-12, 0), ...p(-12, h)) + label(...p(-26, h/2-4), "J") + `<circle cx="${x}" cy="${y}" r="4" fill="${SKC.lab}"/>` + label(x, y+20, labels.start || "X Y") + note(110, y+20, `plunges at E to ${labels.depth || "Z"}, cuts at F`) + note(24, 36, "seen from above");
     return `<svg viewBox="0 0 380 230" width="380" height="230">${defs}${svg}</svg>`;
   }
   // Lathe: centerline at the bottom, part face at x=290, X is drawn as a radius.

@@ -214,14 +214,15 @@ function readLineModes(K, ln){
   if (has("G96") && lathe && dialect.speedClamp && !st.clamp) emit(li, "css-no-clamp", { clamp:dialect.speedClamp.code + " " + dialect.speedClamp.word });
   const fW = get("F"), sW = get("S");
   if (fW && !(def?.leadF) && !(dialect.leadCodes || []).some(c => has(c) || (!cycCode && st.motion===c)) && !(has("G04") && (dialect.dwellWords || []).includes("F"))){
-    st.F = fW.n; st.Fmode = st.feed; st.Fwarned = false; st.noFwarned = false;
-    const lim = dialect.feedPlausible?.[st.feed]?.[st.units];
+    const fm = def?.feedPerMin ? "perMin" : st.feed;   // a cycle whose F is per minute in either feed mode (Haas lathe G47)
+    st.F = fW.n; st.Fmode = fm; st.Fwarned = false; st.noFwarned = false;
+    const lim = dialect.feedPlausible?.[fm]?.[st.units];
     if (lim!=null && fW.n > 0){
-      const u = FEED_UNIT[st.feed]?.[st.units] || "";
-      if (st.feed==="perRev" && fW.n > lim) {
+      const u = FEED_UNIT[fm]?.[st.units] || "";
+      if (fm==="perRev" && fW.n > lim) {
         emit(li, "feed-plausibility", { f:fmtNum("F", fW.v, st).v, unit:u, size:"large for a per-rev feed", mode:fc.perRev + " (feed per rev)" });
       }
-      if (st.feed==="perMin" && fW.n < lim) {
+      if (fm==="perMin" && fW.n < lim) {
         emit(li, "feed-plausibility", { f:fmtNum("F", fW.v, st).v, unit:u, size:"small for a per-minute feed", mode:fc.perMin + " (feed per minute)" });
       }
     }
@@ -320,6 +321,7 @@ function checkCycles(K, ln){
     if (def.needsFeedPerMin && st.feed==="perRev" && !st.perMinSeen) {
       emit(li, "cycle-needs-feed-per-min", { cycle:cycCode, name, perRev:fc.perRev, perMin:fc.perMin });
     }
+    if (def.planes && !def.planes.includes(st.plane)) emit(li, "cycle-wrong-plane", { cycle:cycCode, name, planes:def.planes.join(" or "), plane:st.plane });
     if (def.speed && st.S==null) emit(li, "no-speed", { code:`${cycCode} (${name.toLowerCase()})` });
   }
   // Codes with words of their own (Fagor 8055 patterns and irregular pockets): the words they need, the labels they name,
@@ -375,12 +377,12 @@ function checkMove(K, ln){
   if (needsFeed){
     if (st.F==null){ if (!st.noFwarned) emit(li, "no-feed-rate", { move:moveName, code:st.motion }); st.noFwarned = true; }
     // a cycle that needs a feed per minute (Fagor 8065 lathe live tool cycles) uses the G94 feed even in G95
-    else if (st.Fmode && st.Fmode!==st.feed && !st.Fwarned && !(kind==="cycle" && st.Fmode==="perMin" && cdef?.needsFeedPerMin)){
+    else if (st.Fmode && st.Fmode!==st.feed && !st.Fwarned && !(kind==="cycle" && st.Fmode==="perMin" && (cdef?.needsFeedPerMin || cdef?.feedPerMin))){
       st.Fwarned = true;
       emit(li, "feed-mode-changed", { f:fmtNum("F", String(st.F), st).v, old:fc[st.Fmode] || st.Fmode, new:fc[st.feed] || st.feed, reading:FEED_UNIT[st.feed]?.[st.units] || st.feed });
     }
   }
-  const cuts = kind==="feed" || (kind==="cycle" && (cdef?.spindle || cdef?.feed) && !cdef?.startsSpindle);
+  const cuts = kind==="feed" || (kind==="cycle" && (cdef?.spindle || cdef?.feed) && !cdef?.startsSpindle && !cdef?.liveTool);   // a live tool isn't started by M03
   if (cuts && P && !P.on.includes(st.torch) && !st.torchWarned){
     st.torchWarned = true;
     emit(li, "torch-off-cut", { move:moveName, state: st.torch ? st.torch + " is active" : "it was never turned on" });

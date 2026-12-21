@@ -10,7 +10,7 @@ const CYCLE_CATS = [
   ["Drilling",           { mill:["G81","G82","G83","G73"], lathe:["G81","G82","G83"] }],
   ["Tapping",            { mill:["G84","G74"], lathe:["G84","G184"] }],
   ["Boring",             { mill:["G85","G86","G89","G76","G77","G87"] }],
-  ["Engraving",          { mill:["G47"] }],
+  ["Engraving",          { mill:["G47"], lathe:["G47"] }],
   ["Roughing",           { lathe:["G71","G72","G73"] }],
   ["Finishing",          { lathe:["G70"] }],
   ["Turning and facing", { lathe:["G90","G94"] }],

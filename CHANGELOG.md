@@ -5,9 +5,11 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 ## [Unreleased]
 
 ### Haas engraving
-- G47 text engraving is now read as a canned cycle on Haas mills. Its lines no longer show "Rapid to Z… below Z0" or "E… isn't in the dictionary".
+- G47 text engraving is now read as a canned cycle on Haas mills and lathes. Its lines no longer show "Rapid to Z… below Z0" or "E… isn't in the dictionary".
 - G47's words have their own gloss: P `mode`, I `angle`, J `height`, R `rplane`, E `plungef`. Before, they read as a dwell, arc centers and a radius.
 - G47 is in the canned cycle guide (F1) and under Insert › Engraving. A line with no P, E or F (when no feed is active) is flagged.
+- G47 in the wrong plane is flagged: mills engrave in G17, lathes in G17 or G19.
+- On Haas lathes, G47's F reads per minute even in G99, and the simulation plunges along Z in G17 or X in G19, then returns to R. The text itself isn't drawn on lathes.
 
 ## [0.10.0] - 2026-12-14
 

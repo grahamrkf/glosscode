@@ -48,7 +48,8 @@ Lathe only:
 Added 2026-12-21, from Haas's online pages rather than the PDFs ([engraving on a mill](https://www.haas.co.uk/resources/better-techniques/control-features/perfectly-written/), [G47 on the lathe](https://www.haascnc.com/service/codes-settings.type=gcode.machine=lathe.value=G47.html)):
 
 - **G47 is in the mill's cycle table.** It's group 00, so it works on its own line only. P is the mode (0 text, 1 serial number, 32–126 an ASCII character), E the plunge feed, F the engraving feed, I the angle (default 0), J the text height (default 1.0), R the return plane, X Y the start and Z the depth. The lathe page doesn't mark P, E and F as optional, so they're required.
-- **Not settled:** D (smoothness), K (corner rounding), the group, the J default and which words are optional come from the lathe page, since the mill's own G47 page couldn't be opened. Check them against the mill manual.
+- **G47 is in the lathe's cycle table too**, with the same words. The lathe engraves in G17 (X Y the start, Z the depth) or G19 (Y Z the start, X the depth), never in G18; the mill in G17 only. E and F are per minute.
+- **Not settled:** whether X and R in lathe G19 are diameters (read as written, like G241's). D (smoothness), K (corner rounding), the group, the J default and which words are optional come from the lathe page, since the mill's own G47 page couldn't be opened. Check the mill's against the mill manual.
 
 ## What matches
 

@@ -84,6 +84,20 @@ eq([e.boxes[0].h, e.boxes[0].tool], [0.1, 0.0625], "a G47 box is J tall, with th
   for (const m of ["haas_vf2", "gen.mill.haas", "gen.mill.haasclassic"]) eq(A.run(pg(good), m, "words").problems, [], `G47 lines are clean on ${m}`);
   eq(A.view[7].map(c => c.e), ["N50", "cycle.engrave", "mode:0", "movx:-2.4", "movy:-0.075", "angle:0.0", "movz:-0.003", "height:0.12", "rplane:0.04", "feed:17.0", "plungef:15.0", ""], "G47 words read with their engraving meanings");
   eq(A.run(pg("N50 G47 P0 X0. Y0. Z-0.003 J0.12 R0.04 F17. (AB)"), "haas_vf2").problems.map(p => p.id), ["cycle-missing-word"], "G47 with no E");
+  eq(A.run(pg("G18\n" + good.split("\n")[0]), "haas_vf2").problems.map(p => p.id), ["cycle-wrong-plane"], "a mill engraves in G17 only");
+  // Lathes: G17 (depth Z) or G19 (depth X), with E and F per minute even in G99
+  const lt = (pl, l) => `O2\nG20 G40 G80\nT0101\n${pl} G99\nM133 P1500\nG00 X3. Z0.5\n${l}\nG18\nG00 Z1.\nM30`;
+  const f17 = "G47 P0 X0.5 Y0. Z-0.005 R0.05 I0. J0.12 F15. E10. (AB)", f19 = "G47 P1 Y0. Z-0.5 X1.99 R2.1 I0. J0.12 F15. E10. (####)";
+  for (const m of ["haas_st10", "gen.lathe.haas"]){
+    eq(A.run(lt("G17", f17), m, "words").problems, [], `lathe G47 in G17 is clean on ${m}`);
+    eq(A.view[6].slice(1, 11).map(c => c.e), ["mode:0", "movx:0.5", "movy:0.0", "movz:-0.005", "rplane:0.05", "angle:0.0", "height:0.12", "feed:15.0", "plungef:10.0", ""], "lathe G47 words");
+    let e = A.interpret(), s = e.steps.find(s => s.li===6);
+    eq([e.segs[s.s1-1].b.z, e.segs[s.s1-2].b.z, e.segs[s.s1-2].F], [0.05, -0.005, 10], "in G17 it plunges along Z at E and returns to R");
+    eq(A.run(lt("G19", f19), m, "words").problems, [], `lathe G47 in G19 is clean on ${m}`);
+    e = A.interpret(); s = e.steps.find(s => s.li===6);
+    eq([e.segs[s.s1-1].b.x, e.segs[s.s1-2].b.x, e.segs[s.s1-2].b.z], [2.1, 1.99, -0.5], "in G19 it plunges along X");
+    eq(A.run(lt("G18", f17), m).problems.map(p => p.id), ["cycle-wrong-plane"], "no G47 in G18 on a lathe");
+  }
   eq(A.run(pg(good.split("\n")[0] + "\nN70 Z-0.5"), "haas_vf2").problems.map(p => [p.id, p.li]), [["rapid-below-zero", 8]], "after G47 a Z move is a G00 rapid again");
 }
 A.use("gen.mill.haas", "words");
