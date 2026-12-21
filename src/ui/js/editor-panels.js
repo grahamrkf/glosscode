@@ -98,7 +98,7 @@ function varAt(u, k){ let v; for (const [s, x] of u.hist) if (s <= k) v = x; ret
 function drawVarPanel(){
   const box = $("vars"), hd = $("vh"), U = EXEC.vars || {};
   const keys = Object.keys(U).sort(varOrder);
-  hd.hidden = box.hidden = !keys.length; if (!keys.length) return;
+  hd.hidden = box.hidden = !keys.length; $("main").classList.toggle("hasvars", keys.length > 0); if (!keys.length) return;
   const k = simIdx!=null && simK!=null ? simK : stepIndexFor(curLine), here = EXEC.steps[k]?.li ?? curLine;
   const n = /^N\d+$/.test(doc[here]?.[0] || "") ? doc[here][0] : "line " + (here+1);
   const mv = MACHINES[machineId]?.vars || {}, tv = TABS[activeTab]?.vars || {};

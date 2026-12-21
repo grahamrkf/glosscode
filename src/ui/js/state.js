@@ -44,7 +44,8 @@ for (const [name, key] of Object.entries({ fileName:"name", machineId:"machineId
 let style = "words", showMode = "both";   // "both" (gloss above code) or "gc" (code only): View › Show gloss
 let touchSel = false;    // a selection started with a long press (js/touch.js): one line counts as selected
 let layout = "wide";      // the window's layout, picked by its width in js/layout.js: "wide", "tall" or "phone"
-let layoutFold = new Set(["modes"]);   // the sections folded in the tall layout (toolpath, timeline, modes)
+let layoutFold = new Set();   // the sections folded in the tall layout (toolpath, timeline, modes)
+let paneSize = {};        // the pane sizes set by dragging (js/layout.js): side, simside, tp, tall, code, probs, in px
 let fileNums = false;   // View › File line numbers: the line's number in the file, in the left margin
 let colorBy = "motion", future = "grey";
 let earlier = "fade";   // Show › Earlier tools: the moves of the tools before the one cutting now: "normal", "fade" or "hide"

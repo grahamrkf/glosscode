@@ -7,6 +7,7 @@
 //   the recent list reopens a file after a reload; settings and the subprogram library are kept; it starts offline
 // - the tall and phone layouts switch with the window's width: folding sections, the phone's tabs, play strip and ☰ menu;
 //   the toolpath drawn in kept layers matches a fresh drawing; touch: a long press selects lines, a tap extends them, the bar deletes them, two fingers pinch the toolpath
+// - the bars between the panes drag, the sizes are kept and reset, and Active modes and Variables go side by side when there's room
 // - the web app in a browser without the File System Access API: Open reads a copy, Save downloads one
 // Files are real FileSystemFileHandles in the browser's private file system (OPFS) handed to the app in place of
 // the file pickers, so they go through IndexedDB just as picked files do.
@@ -201,7 +202,7 @@ try {
     await ctx.close();
   }
 
-  /* Tall and phone layouts (js/layout.js): picked by the window's width, and back again */
+  /* Tall and phone layouts (js/layout.js): picked by the window's width, and back again; and the panes' sizes */
   {
     const ctx = await newContext({ viewport:{ width:1100, height:800 }, hasTouch:true });
     const page = await ctx.newPage(); watch(page, "layouts");
@@ -211,7 +212,31 @@ try {
     await page.waitForFunction(() => activeTab >= 0);
     const at = () => page.evaluate(() => ({ layout, vb:$("v1").getAttribute("viewBox"), tabs:!$("ptabs").hidden }));
     ok((await at()).layout==="wide", "a wide window keeps the side column");
+    // The bars between the panes
+    const drag = async (id, dx, dy) => {
+      const b = await page.locator(id).boundingBox(), x = b.x + b.width/2, y = b.y + b.height/2;
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps:4 }); await page.mouse.up(); await page.waitForTimeout(150);
+    };
+    const sizes = () => page.evaluate(() => ({ side:$("side").offsetWidth, probs:$("probs").offsetHeight, tp:$("vbox").offsetHeight, tall:$("side").offsetHeight }));
+    const beside = () => page.evaluate(() => $("vh").getBoundingClientRect().left > $("mh").getBoundingClientRect().right - 1);
+    await page.evaluate(() => { doc.splice(2, 0, ["#101=1."], ["G01", "Q99"]); render(); });   // a variable and a problem to show
+    await page.waitForTimeout(100);
+    const p0 = await sizes(); ok(!await beside(), "the usual side panel has Variables under Active modes");
+    await drag("#side-grip", -230, 0); await drag("#probs-grip", 0, -80);
+    let p1 = await sizes();
+    ok(p1.side===p0.side + 230 && p1.probs===p0.probs + 80, "dragging the bars resizes the side and Problems panels: " + JSON.stringify([p0, p1]));
+    ok(await beside(), "a wide side panel puts Variables beside Active modes");
+    await drag("#tp-grip", 0, 40); ok((await sizes()).tp===p1.tp + 40, "dragging the bar under the toolpath makes it taller");
+    ok(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("glosscode.settings")).view.panes; return p.side===530 && p.probs===230; }), "the pane sizes are kept in the settings");
+    await drag("#side-grip", -2000, 0); ok(await page.evaluate(() => $("edwrap").offsetWidth >= 300), "the program keeps some room");
+    await page.locator("#side-grip").dblclick(); await page.waitForTimeout(100);
+    ok((await sizes()).side===p0.side, "a double-click goes back to the usual width");
+    await page.evaluate(() => resetPanes()); await page.waitForTimeout(100);
+    p1 = await sizes(); ok(p1.probs===p0.probs && p1.tp===p0.tp, "Reset pane sizes puts the others back");
     await page.setViewportSize({ width:700, height:1000 }); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => { const [t, m, l] = ["simpanel", "modespanel", "tlpanel"].map(i => $(i).getBoundingClientRect()); return m.top===t.top && m.left >= t.right - 1 && m.height===t.height && l.top >= t.bottom - 1 && l.width > t.width*1.5; }), "tall: Active modes beside the toolpath, the timeline across below");
+    const t0 = (await sizes()).tall; await drag("#side-grip", 0, -60);
+    ok((await sizes()).tall===t0 + 60, "tall: dragging the bar makes the panels under the code taller");
     let s = await at();
     ok(s.layout==="tall" && s.vb!=="0 0 278 128" && !s.tabs, "a narrow window puts the views under the code: " + JSON.stringify(s));
     const fold = await page.evaluate(() => { $("tlpanel").querySelector(".h").click(); return $("tlpanel").classList.contains("folded") && layoutFold.has("timeline"); });
