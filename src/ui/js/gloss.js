@@ -313,7 +313,7 @@ function word(t, st, ctx){
   }
   if (letter==="R"){
     const x = st.cycle ? address.cycle : address.arc;
-    return { g:t, e:vsty(x, value), ...imp, d: imp.d2 || (st.cycle ? "Retract plane for the drilling cycle" : "Arc radius") };
+    return { g:t, e:vsty(x, value), ...imp, d: imp.d2 || (!st.cycle ? "Arc radius" : st.cycleCode===DIALECT.engrave?.code ? "Return plane for the engraving" : "Retract plane for the drilling cycle") };
   }
   const cy = st.cycleCode && DIALECT.cycles?.[st.cycleCode];
   if (cy?.labels?.includes(letter)) {

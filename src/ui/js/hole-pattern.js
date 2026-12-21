@@ -156,7 +156,7 @@ function update(){
   const r = compute(), lineName = nOf(doc[holes.li])!=null ? "N" + nOf(doc[holes.li]) : "line " + (holes.li+1);
   const notes = [];
   const cyc = holes.st.cycleCode, cname = cyc && DIALECT.cycles?.[cyc]?.name;
-  notes.push(holes.st.cycle ? `${cyc}${cname ? ` (${cname})` : ""} is active on ${lineName}, so it runs at each new position.`
+  notes.push(holes.st.cycle && !holes.st.oneShot ? `${cyc}${cname ? ` (${cname})` : ""} is active on ${lineName}, so it runs at each new position.`
                         : `<span class="warn">No canned cycle is active on ${lineName}, so these lines are plain ${holes.st.motion || "G00"} moves. To drill them, select the line with the cycle (G81, G83…) first.</span>`);
   if (holes.inc) notes.push("G91 is active, so each line is the distance from the hole before it.");
   if (holes.dia) notes.push("X is written as a diameter, the way this lathe reads it. Distances and the bolt circle size are true lengths.");

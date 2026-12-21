@@ -71,7 +71,7 @@ $("c-ins").onclick = () => {
 };
 
 /* Sketches: plain SVG, 380×230. Mill cycles are a side section through the hole;
-   lathe cycles are the top half of the part seen from the front, chuck on the left. */
+   engraving is seen from above; lathe cycles are the top half of the part seen from the front, chuck on the left. */
 const SKC = { rapid:"var(--rapid)", feed:"var(--feed)", lab:"var(--c-6a2fd6)", part:"var(--c-e8ecf1)", edge:"var(--c-8f9bab)", guide:"var(--c-b9c2cf)", finish:"var(--arc)" };
 function cycleSketch(kind, labels, def){
   const defs = `<defs>${["rapid","feed","lab","finish"].map(k => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${SKC[k]}"/></marker>`).join("")}<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-d3d9e1)" stroke-width="2"/></pattern></defs>`;
@@ -132,6 +132,16 @@ function cycleSketch(kind, labels, def){
     svg += note(44, zi-5, "Initial Z") + label(30, zr+4, "R") + label(30, zz+4, "Z") + note(44, zr-6, "below the part");
     svg += line(cx-8, zi, cx-8, zr, "rapid", true) + line(cx-8, zr+8, cx+6, zr+8, "lab", true) + label(cx+16, zr+12, labels.shift || "Q");
     svg += line(cx+6, zr, cx+6, zz, "feed", true) + note(232, zz+30, "shifted off center to pass") + note(232, zz+43, "through, shifts back by Q,") + note(232, zz+56, "then cuts upward to Z");
+    return `<svg viewBox="0 0 380 230" width="380" height="230">${defs}${svg}</svg>`;
+  }
+  if (kind==="engrave"){   // seen from above: the text's box, J tall, starting at X Y and turned by I
+    const x = 84, y = 176, a = -14*Math.PI/180, L = 240, h = 58, p = (u, v) => [x + u*Math.cos(a) + v*Math.sin(a), y + u*Math.sin(a) - v*Math.cos(a)];
+    const seg = (a, b, k, arrow) => line(...p(...a), ...p(...b), k, arrow), [tx, ty] = p(8, 4);
+    svg += `<rect x="16" y="20" width="348" height="196" fill="${SKC.part}" stroke="${SKC.edge}"/>`;
+    svg += [[[0,0],[L,0]], [[0,h],[L,h]], [[0,0],[0,h]], [[L,0],[L,h]]].map(([a, b]) => guide(...p(...a), ...p(...b))).join("");
+    svg += `<text transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(-14)" font-size="66" textLength="${L-18}" lengthAdjust="spacingAndGlyphs" fill="none" stroke="${SKC.feed}" stroke-width="1.6" font-family="Segoe UI,system-ui,sans-serif">SN 123</text>`;
+    svg += guide(x, y, 344, y) + `<path d="M${x+200},${y} A200,200 0 0 0 ${p(200, 0).map(v => v.toFixed(1)).join(",")}" fill="none" stroke="${SKC.lab}"/>` + label(x+212, y-18, "I");
+    svg += Dm(...p(-12, 0), ...p(-12, h)) + label(...p(-26, h/2-4), "J") + `<circle cx="${x}" cy="${y}" r="4" fill="${SKC.lab}"/>` + label(x, y+20, "X Y") + note(110, y+20, "plunges at E to Z, cuts at F") + note(24, 36, "seen from above");
     return `<svg viewBox="0 0 380 230" width="380" height="230">${defs}${svg}</svg>`;
   }
   // Lathe: centerline at the bottom, part face at x=290, X is drawn as a radius.

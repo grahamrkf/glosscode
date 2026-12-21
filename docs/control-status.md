@@ -22,7 +22,7 @@ These need the manuals, which aren't reachable right now. They're set aside unti
 ## Haas
 
 **Haas NGC mill** ([#87](https://github.com/grahamrkf/glosscode/issues/87))
-- Uncertain: G47 engraving draws each line of text as one box, an estimated 1.0 × J per character long (letter widths aren't published). Curved text isn't drawn.
+- Uncertain: G47 engraving draws each line of text as one box, an estimated 1.0 × J per character long (letter widths aren't published). Curved text isn't drawn. Which G47 words are required, and D and K, come from Haas's lathe page and need checking against the mill manual.
 - Uncertain: bolt patterns G70–G72 end back at the pattern's centre (#72); whether the real control moves back there between patterns isn't confirmed.
 - Uncertain: G12/G13 circular pockets and G107 cylindrical mapping (G107 Q0 takes the diameter from Setting 34; the simulation leaves it flat).
 - Uncertain: how deep M97/M98 calls can nest isn't in the manual; G65 is 9 levels. The simulation follows 8 and notes it.

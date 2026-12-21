@@ -77,6 +77,15 @@ eq([e.alarm, e.notes.length], [null, 1], "no known limit: a note, no alarm");
 A.run("G20 G90\nT8 M06 (1/16 BALL)\nG00 X0 Y0 Z1.\nG47 P0 X0 Y0 I0. J0.1 R0.05 Z-0.005 F15. E10. (AB)\nM30", "gen.mill.haas");
 e = A.interpret();
 eq([e.boxes[0].h, e.boxes[0].tool], [0.1, 0.0625], "a G47 box is J tall, with the 1/16 tool's edge");
+// G47 is a cycle on Haas mills: its words have their own meanings, Z is a plunge at E (not a rapid), and it works on its own line only.
+{
+  const pg = l => `O1\nN5 G20 G90 G80 G40 G49\nN10 T12\nN15 M06\nN20 G00 G90 X-2.4 M03 S7500\nN30 Y-0.075\nN40 G43 Z2. M08 H12\n${l}\nN90 G00 M09\nN100 M30`;
+  const good = "N50 G47 P0 X-2.4 Y-0.075 I0. Z-0.003 J0.12 R0.04 F17. E15. (PART NAME)\nN60 G47 P1 X1.8 Y-0.075 I0. Z-0.003 J0.12 R0.04 F17. E15. (#####)\nN80 G80";
+  for (const m of ["haas_vf2", "gen.mill.haas", "gen.mill.haasclassic"]) eq(A.run(pg(good), m, "words").problems, [], `G47 lines are clean on ${m}`);
+  eq(A.view[7].map(c => c.e), ["N50", "cycle.engrave", "mode:0", "movx:-2.4", "movy:-0.075", "angle:0.0", "movz:-0.003", "height:0.12", "rplane:0.04", "feed:17.0", "plungef:15.0", ""], "G47 words read with their engraving meanings");
+  eq(A.run(pg("N50 G47 P0 X0. Y0. Z-0.003 J0.12 R0.04 F17. (AB)"), "haas_vf2").problems.map(p => p.id), ["cycle-missing-word"], "G47 with no E");
+  eq(A.run(pg(good.split("\n")[0] + "\nN70 Z-0.5"), "haas_vf2").problems.map(p => [p.id, p.li]), [["rapid-below-zero", 8]], "after G47 a Z move is a G00 rapid again");
+}
 A.use("gen.mill.haas", "words");
 eq(["(1/4 END MILL)", "(.0625 ENGRAVER)", "(10MM DRILL)", "(#2 CENTER DRILL)"].map(c => A.toolDiameter([c], "inch")?.toFixed(4) ?? null), ["0.2500", "0.0625", "0.3937", null], "tool diameters from comments");
 
