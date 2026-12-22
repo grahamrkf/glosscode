@@ -13,6 +13,7 @@
         "rotation": ["G68", "G69"]
       },
       "cycles": {
+        "G47": null,
         "G73": { "name": "High-speed peck", "requires": ["Z", "R"], "choices": [["Q"], ["I", "J", "K"]], "optional": ["X", "Y", "F", "L"], "feed": true, "spindle": true },
         "G74": { "name": "Left-hand tap",   "requires": ["Z", "R"], "optional": ["X", "Y", "F", "L"], "feed": true, "speed": true, "startsSpindle": true },
         "G83": { "name": "Peck drill",      "requires": ["Z", "R"], "choices": [["Q"], ["I", "J", "K"]], "optional": ["X", "Y", "F", "L"], "feed": true, "spindle": true },

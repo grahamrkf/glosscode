@@ -11,6 +11,7 @@
     "cycle-missing-word":   { "severity": "error",   "title": "Canned cycle missing a word",        "message": "{cycle} ({name}) needs {word}: {meaning}." },
     "cycle-missing-choice": { "severity": "error",   "title": "Canned cycle missing a word",        "message": "{cycle} ({name}) needs {choices}." },
     "cycle-needs-feed-per-min": { "severity": "error", "title": "Cycle needs a feed per minute", "message": "{cycle} ({name}) runs in {perRev} (feed per rev) here, but no {perMin} feed was programmed before it. The control alarms.", "why": "With the main spindle stopped, the cycle can't feed per rev; it uses the last feed per minute." },
+    "cycle-wrong-plane":    { "severity": "error",   "title": "Cycle in the wrong plane",           "message": "{cycle} ({name}) works in {planes}, but {plane} is active here.", "why": "Set the plane before the cycle, and set it back after." },
     "code-missing-word":    { "severity": "error",   "title": "Code missing a word",                "message": "{code} ({name}) needs {need}." },
     "cycle-call-no-def":    { "severity": "error",   "title": "Cycle call with no cycle",           "message": "{word} runs a cycle, but no CYCL DEF comes before it." },
     "pgm-name-mismatch":    { "severity": "warning", "title": "Program names don't match",          "message": "END PGM {end} doesn't match BEGIN PGM {begin}." },

@@ -4,6 +4,15 @@ What changed in each GlossCode release. The newest release is at the top. Versio
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-21
+
+### Haas engraving
+- G47 text engraving is now read as a canned cycle on Haas mills and lathes. Its lines no longer show "Rapid to Z… below Z0" or "E… isn't in the dictionary".
+- G47's words have their own gloss: P `mode`, I `angle`, J `height`, R `rplane`, E `plungef`. Before, they read as a dwell, arc centers and a radius.
+- G47 is in the canned cycle guide (F1) and under Insert › Engraving. A line with no P, E or F (when no feed is active) is flagged.
+- G47 in the wrong plane is flagged: mills engrave in G17, lathes in G17 or G19.
+- On Haas lathes, G47's F reads per minute even in G99, and the simulation plunges along Z in G17 or X in G19, then returns to R. The text itself isn't drawn on lathes.
+
 ### Layout
 - The panes can be resized: drag the bar between the program and the side panel, above Problems, or under the toolpath. In the expanded view, and in tall windows, the bar between the program and the simulation drags too. The bars also move with the arrow keys, and a double-click goes back to the usual size. View › Reset pane sizes puts them all back. The sizes are remembered.
 - The toolpath gets taller as the side panel gets wider, and Active modes and Variables go side by side when there's room.

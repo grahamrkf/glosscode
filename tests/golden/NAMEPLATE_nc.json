@@ -303,8 +303,8 @@
      },
      {
       "g": "P0",
-      "e": "dwell:0",
-      "d": "Dwell for 0 seconds"
+      "e": "mode:0",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X0.2",
@@ -318,18 +318,18 @@
      },
      {
       "g": "I0.",
-      "e": "arci:0.0",
-      "d": "Arc center offset in X 0.0"
+      "e": "angle:0.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.15",
-      "e": "arcj:0.15",
-      "d": "Arc center offset in Y 0.15"
+      "e": "height:0.15",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
-      "e": "radius:0.05",
-      "d": "Arc radius"
+      "e": "rplane:0.05",
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -343,9 +343,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "plungef:10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(ACME PUMP CO.)",
@@ -367,8 +366,8 @@
      },
      {
       "g": "P0",
-      "e": "dwell:0",
-      "d": "Dwell for 0 seconds"
+      "e": "mode:0",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X0.2",
@@ -382,18 +381,18 @@
      },
      {
       "g": "I0.",
-      "e": "arci:0.0",
-      "d": "Arc center offset in X 0.0"
+      "e": "angle:0.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.1",
-      "e": "arcj:0.1",
-      "d": "Arc center offset in Y 0.1"
+      "e": "height:0.1",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
-      "e": "radius:0.05",
-      "d": "Arc radius"
+      "e": "rplane:0.05",
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -407,9 +406,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "plungef:10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(SER NO.)",
@@ -431,8 +429,8 @@
      },
      {
       "g": "P1",
-      "e": "dwell:1",
-      "d": "Dwell for 1 seconds"
+      "e": "mode:1",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X1.",
@@ -446,18 +444,18 @@
      },
      {
       "g": "I0.",
-      "e": "arci:0.0",
-      "d": "Arc center offset in X 0.0"
+      "e": "angle:0.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.1",
-      "e": "arcj:0.1",
-      "d": "Arc center offset in Y 0.1"
+      "e": "height:0.1",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
-      "e": "radius:0.05",
-      "d": "Arc radius"
+      "e": "rplane:0.05",
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -471,9 +469,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "plungef:10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(#####)",
@@ -495,8 +492,8 @@
      },
      {
       "g": "P0",
-      "e": "dwell:0",
-      "d": "Dwell for 0 seconds"
+      "e": "mode:0",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X2.4",
@@ -510,18 +507,18 @@
      },
      {
       "g": "I30.",
-      "e": "arci:30.0",
-      "d": "Arc center offset in X 30.0"
+      "e": "angle:30.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.08",
-      "e": "arcj:0.08",
-      "d": "Arc center offset in Y 0.08"
+      "e": "height:0.08",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
-      "e": "radius:0.05",
-      "d": "Arc radius"
+      "e": "rplane:0.05",
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -535,9 +532,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "plungef:10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(REV B)",
@@ -622,56 +618,7 @@
      }
     ]
    ],
-   "problems": [
-    {
-     "li": 8,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 8,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    },
-    {
-     "li": 9,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 9,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    },
-    {
-     "li": 10,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 10,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    },
-    {
-     "li": 11,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 11,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    }
-   ]
+   "problems": []
   },
   {
    "machine": "haas_vf2",
@@ -850,8 +797,8 @@
      },
      {
       "g": "P0",
-      "e": "P0",
-      "d": "Dwell for 0 seconds"
+      "e": "MODE0",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X0.2",
@@ -865,18 +812,18 @@
      },
      {
       "g": "I0.",
-      "e": "I0.0",
-      "d": "Arc center offset in X 0.0"
+      "e": "ANGLE0.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.15",
-      "e": "J0.15",
-      "d": "Arc center offset in Y 0.15"
+      "e": "HEIGHT0.15",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
       "e": "R0.05",
-      "d": "Arc radius"
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -891,9 +838,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "PLUNGEF10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(ACME PUMP CO.)",
@@ -915,8 +861,8 @@
      },
      {
       "g": "P0",
-      "e": "P0",
-      "d": "Dwell for 0 seconds"
+      "e": "MODE0",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X0.2",
@@ -930,18 +876,18 @@
      },
      {
       "g": "I0.",
-      "e": "I0.0",
-      "d": "Arc center offset in X 0.0"
+      "e": "ANGLE0.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.1",
-      "e": "J0.1",
-      "d": "Arc center offset in Y 0.1"
+      "e": "HEIGHT0.1",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
       "e": "R0.05",
-      "d": "Arc radius"
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -956,9 +902,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "PLUNGEF10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(SER NO.)",
@@ -980,8 +925,8 @@
      },
      {
       "g": "P1",
-      "e": "P1",
-      "d": "Dwell for 1 seconds"
+      "e": "MODE1",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X1.",
@@ -995,18 +940,18 @@
      },
      {
       "g": "I0.",
-      "e": "I0.0",
-      "d": "Arc center offset in X 0.0"
+      "e": "ANGLE0.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.1",
-      "e": "J0.1",
-      "d": "Arc center offset in Y 0.1"
+      "e": "HEIGHT0.1",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
       "e": "R0.05",
-      "d": "Arc radius"
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -1021,9 +966,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "PLUNGEF10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(#####)",
@@ -1045,8 +989,8 @@
      },
      {
       "g": "P0",
-      "e": "P0",
-      "d": "Dwell for 0 seconds"
+      "e": "MODE0",
+      "d": "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number. (G47)"
      },
      {
       "g": "X2.4",
@@ -1060,18 +1004,18 @@
      },
      {
       "g": "I30.",
-      "e": "I30.0",
-      "d": "Arc center offset in X 30.0"
+      "e": "ANGLE30.0",
+      "d": "Angle of the text, -360 to 360 degrees. 0 when left out. (G47)"
      },
      {
       "g": "J0.08",
-      "e": "J0.08",
-      "d": "Arc center offset in Y 0.08"
+      "e": "HEIGHT0.08",
+      "d": "Height of the text (the path of the tool's center). 1.0 when left out. (G47)"
      },
      {
       "g": "R0.05",
       "e": "R0.05",
-      "d": "Arc radius"
+      "d": "Return plane for the engraving"
      },
      {
       "g": "Z-0.005",
@@ -1086,9 +1030,8 @@
      },
      {
       "g": "E10.",
-      "e": "?E",
-      "d": "Address letter E isn't in the dictionary.",
-      "unk": true
+      "e": "PLUNGEF10.0",
+      "d": "Plunge feed, per minute. (G47)"
      },
      {
       "g": "(REV B)",
@@ -1173,56 +1116,7 @@
      }
     ]
    ],
-   "problems": [
-    {
-     "li": 8,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 8,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    },
-    {
-     "li": 9,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 9,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    },
-    {
-     "li": 10,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 10,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    },
-    {
-     "li": 11,
-     "id": "rapid-below-zero",
-     "sev": "info",
-     "msg": "Rapid to Z-0.005, below Z0. If Z0 is the top of the part, this rapids into it."
-    },
-    {
-     "li": 11,
-     "id": "unknown-word",
-     "sev": "info",
-     "msg": "E10. isn't in the dictionary or this machine's file."
-    }
-   ]
+   "problems": []
   },
   {
    "machine": "fanuc_0imf",

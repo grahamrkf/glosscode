@@ -12,7 +12,7 @@ These need the manuals, which aren't reachable right now. They're set aside unti
 
 | Control | What's waiting |
 | --- | --- |
-| Haas NGC lathe ([#88](https://github.com/grahamrkf/glosscode/issues/88)) | G47 engraving with a live tool isn't drawn in the simulation, and its words read with their generic meanings (J as an arc center). Needs the manual's pages on which faces it engraves (2025 manual pp. 333, 343) and a decision on how to show text on the face, which the X–Z view can't show. |
+| Haas NGC lathe ([#88](https://github.com/grahamrkf/glosscode/issues/88)) | G47 engraving with a live tool: the simulation shows the plunge (along Z in G17, X in G19) but not the text, which needs a decision on how to show text the X–Z view can't. The 2025 manual (pp. 333, 343) should also say whether X and R are diameters in G19. |
 | Tormach PathPilot mill ([#99](https://github.com/grahamrkf/glosscode/issues/99)) | G47 engraving isn't drawn, and its words aren't checked. Needs the 1500MX manual (9.2.16) for which of P and Q is the text height and where the text comes from. |
 | Okuma OSP500L-G / 5000L-G lathe ([#92](https://github.com/grahamrkf/glosscode/issues/92)) | No code table. The manual is a 1987 scan with slashed zeros that OCR can't read reliably. |
 | Okuma OSP-E100L lathe ([#91](https://github.com/grahamrkf/glosscode/issues/91)) | Reviewed from the text layer only; its code tables haven't been checked against page images. M157 means something different on the E100L and the OSP500L-G. |
@@ -22,7 +22,7 @@ These need the manuals, which aren't reachable right now. They're set aside unti
 ## Haas
 
 **Haas NGC mill** ([#87](https://github.com/grahamrkf/glosscode/issues/87))
-- Uncertain: G47 engraving draws each line of text as one box, an estimated 1.0 × J per character long (letter widths aren't published). Curved text isn't drawn.
+- Uncertain: G47 engraving draws each line of text as one box, an estimated 1.0 × J per character long (letter widths aren't published). Curved text isn't drawn. Which G47 words are required, and D and K, come from Haas's lathe page and need checking against the mill manual.
 - Uncertain: bolt patterns G70–G72 end back at the pattern's centre (#72); whether the real control moves back there between patterns isn't confirmed.
 - Uncertain: G12/G13 circular pockets and G107 cylindrical mapping (G107 Q0 takes the diameter from Setting 34; the simulation leaves it flat).
 - Uncertain: how deep M97/M98 calls can nest isn't in the manual; G65 is 9 levels. The simulation follows 8 and notes it.

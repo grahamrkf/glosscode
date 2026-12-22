@@ -291,6 +291,7 @@ class SimRun {
     const n = { x: "U" in w ? this.p.x + w.U : ("X" in w ? (inc ? this.p.x + w.X : w.X + this.off.x) : this.p.x),
                 y: "Y" in w ? (inc ? this.p.y + w.Y : w.Y) : this.p.y,
                 z: "W" in w ? this.p.z + w.W : ("Z" in w ? (inc ? this.p.z + w.Z : w.Z + this.off.z) : this.p.z) };
+    if (this.lathe && DIALECT.engrave && has(DIALECT.engrave.code)){ this.latheEngrave(n, w, li, T); return; }
     if (this.okL && has("G74")){ this.groove(n, w, li, T); return; }
     if (this.okL && has("G73")){ this.grooveX(n, w, li, T); return; }
     if (this.okL && (has("G77") || has("G78"))){ this.tapZ(n, w, li, T); return; }
@@ -510,6 +511,19 @@ class SimRun {
       ...(rr ? { outer: [[-rr, -rr], [len + rr, -rr], [len + rr, h + rr], [-rr, h + rr]].map(([u, v]) => this.xfPt(at(u, v, z))) } : {}) });
     go(at(len, 0, r), true, "rapid");
     this.engZ = z;
+  }
+  // Haas lathe G47 with a live tool: the plunge (at E) where the text starts and the return to R. The text isn't drawn.
+  // The depth is along X in G19 and along Z in G17.
+  latheEngrave(n, w, li, T){
+    const d = lineState[li]?.plane==="G19" ? "x" : "z", r = "R" in w ? w.R + this.off[d] : this.p[d];
+    const go = (b, rapid, extra) => {
+      if (Math.hypot(b.x - this.p.x, b.y - this.p.y, b.z - this.p.z) < 1e-9) return;
+      this.segs.push({ a:{...this.p}, b, rapid, kind: rapid ? "rapid" : "cyc", li, tool:T, ...extra }); this.p = b;
+    };
+    go({ ...n, [d]: this.p[d] }, true);
+    go({ ...n, [d]: r }, true);
+    go({ ...n }, false, w.E > 0 ? { F:w.E } : {});
+    go({ ...n, [d]: r }, true);
   }
   // The next line's G47 words (X Y J I P), when the next line with words is a G47 with plain numbers for them.
   nextEngrave(li){

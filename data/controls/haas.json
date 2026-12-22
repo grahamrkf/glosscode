@@ -22,6 +22,9 @@
         "G85": { "name": "Bore, feed out",  "requires": ["Z", "R"], "optional": ["X", "Y", "F", "L"], "feed": true, "spindle": true },
         "G86": { "name": "Bore, rapid out", "requires": ["Z", "R"], "optional": ["X", "Y", "F", "L"], "feed": true, "spindle": true },
         "G87": null, "G88": null,
+        "G47": { "name": "Text engraving", "requires": ["P", "E", "F"], "optional": ["X", "Y", "Z", "R", "I", "J", "K", "D"], "modal": false, "feed": true, "spindle": true, "planes": ["G17"],
+                 "meaning": { "P": "what to engrave (P0 the text in the comment, P1 a serial number)", "E": "the plunge feed", "F": "the engraving feed" },
+                 "note": "The text goes in a comment on the same line: G47 P0 … (TEXT)." },
         "G89": { "name": "Bore with dwell", "requires": ["Z", "R", "P"], "optional": ["X", "Y", "F", "L"], "feed": true, "spindle": true }
       },
       "foreign": { "M97": null, "M88": null, "M89": null },
@@ -60,6 +63,9 @@
       "dwellNoDecimal": "ms",
       "subCalls": { "M97": { "word": "P", "target": "label" }, "M98": { "word": "P", "target": "program" } },
       "cycles": {
+        "G47": { "name": "Text engraving", "requires": ["P", "E", "F"], "optional": ["X", "Y", "Z", "R", "I", "J", "K", "D"], "modal": false, "feed": true, "feedPerMin": true, "liveTool": true, "planes": ["G17", "G19"],
+                 "meaning": { "P": "what to engrave (P0 the text in the comment, P1 a serial number)", "E": "the plunge feed", "F": "the engraving feed" },
+                 "note": "Set G17 or G19 first. The text goes in a comment on the same line: G47 P0 … (TEXT)." },
         "G71": { "name": "OD/ID roughing",       "requires": ["P", "Q", "D"], "optional": ["U", "W", "F", "I", "K", "S", "T", "R"], "labels": ["P", "Q"], "modal": false, "spindle": true, "note": "Haas uses a one-block G71." },
         "G72": { "name": "Face roughing",        "requires": ["P", "Q", "D"], "optional": ["U", "W", "F", "I", "K", "S", "T"], "labels": ["P", "Q"], "modal": false, "spindle": true },
         "G73": { "name": "Irregular-path roughing", "requires": ["P", "Q", "D", "I", "K"], "optional": ["U", "W", "F", "S", "T"], "labels": ["P", "Q"], "modal": false, "spindle": true },
@@ -74,6 +80,8 @@
         "G241": { "name": "Radial drill",        "requires": ["X", "R", "C"], "optional": ["Z", "Y", "F"], "feed": true, "spindle": true, "needs": ["liveTooling"] },
         "G243": { "name": "Radial peck drill",   "requires": ["X", "R", "C"], "choices": [["Q"], ["I", "J", "K"]], "optional": ["Z", "Y", "F", "P"], "feed": true, "spindle": true, "needs": ["liveTooling"] }
       },
+      "engrave": { "code": "G47", "verified": false,
+                   "note": "G47 with a live tool. G17: X Y is the start and Z the depth. G19: Y Z is the start and X the depth. The simulation shows the plunge at the start of the text and the return to R, not the text." },
       "foreign": { "M97": null }
     }
   },
@@ -220,6 +228,12 @@
       "G74": { "words": { "J": ["2", "Retract speed: J2 comes out twice as fast as it went in.", "RETSPD"] } },
       "G84": { "words": { "J": ["2", "Retract speed: J2 comes out twice as fast as it went in.", "RETSPD"] } },
       "G76": { "words": { "I": ["0.01", "Shift along X before pulling out (instead of Q).", "SHIFTX"], "J": ["0", "Shift along Y before pulling out (instead of Q).", "SHIFTY"], "Q": ["0.01", "How far the tool moves off the wall before it pulls out.", "SHIFT"] } },
+      "G47": { "sketch": "engrave", "about": "Engraves the text in the comment on the same line, or a serial number. The tool rapids to X Y and down to R, plunges to Z at the E feed and cuts the letters at the F feed, then returns to R. It works on this line only, so the next line doesn't engrave again.",
+        "words": { "P": ["0", "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number.", "MODE"],
+          "X": ["0.5", "Start of the text in X."], "Y": ["0.5", "Start of the text in Y."], "Z": ["-0.005", "Depth of the engraving."], "R": ["0.05", "Return plane, where the tool goes back up to."],
+          "I": ["0.", "Angle of the text, -360 to 360 degrees. 0 when left out.", "ANGLE"], "J": ["0.12", "Height of the text (the path of the tool's center). 1.0 when left out.", "HEIGHT"],
+          "E": ["10.", "Plunge feed, per minute.", "PLUNGEF"], "F": ["15.", "Engraving feed, per minute."],
+          "K": ["0.002", "Most the corners may be rounded. 0.002 when left out.", "ROUND"], "D": ["3", "Smoothness: D1 rough, D2 medium, D3 finish. D3 when left out.", "SMOOTH"] } },
       "G77": { "sketch": "backbore", "about": "Back boring. The tool goes down through the hole shifted off center, moves back to center, starts the spindle and cuts upward to Z.",
         "labels": { "shift": "Q" },
         "words": { "Z": ["-0.75", "Top of the back bore (where the upward cut stops)."], "R": ["-1.1", "Start of the cut, below the part."], "Q": ["0.05", "How far the tool is shifted to pass through the hole.", "SHIFT"],
@@ -227,6 +241,12 @@
     },
 
     "haas.lathe": {
+      "G47": { "sketch": "engrave", "labels": { "start": "start", "depth": "depth" }, "about": "Engraves the text in the comment on the same line, or a serial number, with a live tool. It works in G17 (start X Y, depth Z) or G19 (start Y Z, depth X), not in G18, the plane a lathe normally runs in. The tool plunges at the E feed and cuts the letters at the F feed, then returns to R. It works on this line only.",
+        "words": { "P": ["0", "What to engrave: P0 the text in the comment, P1 a serial number (one # in the comment for each digit), P32 to P126 a single character by its ASCII number.", "MODE"],
+          "X": ["0.5", "G17: start of the text in X. G19: depth of the engraving."], "Y": ["0.", "Start of the text in Y."], "Z": ["-0.005", "G17: depth of the engraving. G19: start of the text in Z."], "R": ["0.05", "Return plane, where the tool goes back up to.", "RPLANE"],
+          "I": ["0.", "Angle of the text, -360 to 360 degrees. 0 when left out.", "ANGLE"], "J": ["0.12", "Height of the text (the path of the tool's center). 1.0 when left out.", "HEIGHT"],
+          "E": ["10.", "Plunge feed, per minute.", "PLUNGEF"], "F": ["15.", "Engraving feed, per minute, even in G99."],
+          "K": ["0.002", "Most the corners may be rounded. 0.002 when left out.", "ROUND"], "D": ["3", "Smoothness: D1 rough, D2 medium, D3 finish. D3 when left out.", "SMOOTH"] } },
       "G71": { "about": "Roughs away the stock down to the contour between lines P and Q, in passes along Z of depth D, and leaves U and W for G70 to finish. Haas does it in one line.",
         "labels": { "depth": "D" },
         "words": { "D": ["0.1", "Depth of each roughing pass, as a radius.", "DEPTH"], "I": ["0.01", "Rough stock left on X, as a radius.", "RUFX"], "K": ["0.005", "Rough stock left on Z.", "RUFZ"], "T": ["0101", "Tool and offset for the cycle."], "R": ["1", "R1 turns on Type II roughing for pockets in the profile.", "TYPE"] } },

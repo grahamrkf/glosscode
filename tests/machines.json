@@ -33,6 +33,7 @@
     "HEIDENHAIN.H": ["gen.mill.heidenhain"],
     "HEIDENHAIN_CHECKS.H": ["gen.mill.heidenhain"],
     "HAAS_PATTERNS.nc": ["haas_vf2", "gen.mill.fanuc"],
+    "HAAS_LATHE_ENGRAVE.nc": ["haas_st10", "gen.lathe.haas"],
     "OKUMA_CYCLES.MIN": ["gen.lathe.okumau10l", "okuma_lb3000"]
   }
 }

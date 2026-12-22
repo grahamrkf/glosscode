@@ -38,7 +38,7 @@ function timeRun(ex){
     let stT = dw;
     const def = DIALECT.cycles?.[ls.cycleCode];
     const lead = !!def?.leadF || (DIALECT.leadCodes || []).some(c => toks.some(x => isCode(x, c)) || ls.motion===c);
-    const perRev = ls.feed==="perRev" || lead, css = ls.spin==="css";
+    const perRev = (ls.feed==="perRev" && !def?.feedPerMin) || lead, css = ls.spin==="css";
     for (let i = st.s0; i < st.s1; i++){
       const s = segs[i], dx = (s.b.x - s.a.x)*(lathe ? 0.5 : 1), dy = (s.b.y || 0) - (s.a.y || 0), dz = s.b.z - s.a.z;
       let sec = 0;

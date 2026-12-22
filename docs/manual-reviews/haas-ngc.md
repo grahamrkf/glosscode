@@ -45,6 +45,12 @@ Lathe only:
 - **G84 starts the spindle itself**, and F is the lead (lathe G84 page; workbook p. 120). It's now `startsSpindle` and `leadF`, so a coarse tap lead doesn't trip the feed plausibility check.
 - **New dictionary words:** G14/G15 spindle swap, G112/G113 XY-to-XC interpolation, M10/M11 chuck, M14/M15 spindle brake, M21/M22 tailstock, M23/M24 chamfer out of thread, M110/M111 sub-spindle chuck, M133–M135 live tool, M219 live tool orient.
 
+Added 2026-12-21, from Haas's online pages rather than the PDFs ([engraving on a mill](https://www.haas.co.uk/resources/better-techniques/control-features/perfectly-written/), [G47 on the lathe](https://www.haascnc.com/service/codes-settings.type=gcode.machine=lathe.value=G47.html)):
+
+- **G47 is in the mill's cycle table.** It's group 00, so it works on its own line only. P is the mode (0 text, 1 serial number, 32–126 an ASCII character), E the plunge feed, F the engraving feed, I the angle (default 0), J the text height (default 1.0), R the return plane, X Y the start and Z the depth. The lathe page doesn't mark P, E and F as optional, so they're required.
+- **G47 is in the lathe's cycle table too**, with the same words. The lathe engraves in G17 (X Y the start, Z the depth) or G19 (Y Z the start, X the depth), never in G18; the mill in G17 only. E and F are per minute.
+- **Not settled:** whether X and R in lathe G19 are diameters (read as written, like G241's). D (smoothness), K (corner rounding), the group, the J default and which words are optional come from the lathe page, since the mill's own G47 page couldn't be opened. Check the mill's against the mill manual.
+
 ## What matches
 
 - M97 P (local N label), M98 P (program), L repeats, M99 return. G65 macro calls.

@@ -296,7 +296,7 @@ function word(t, st, ctx){
   }
   const imp = num.implied ? { imp:true, d2:`No decimal point, so this reads as ${value} ${st.units==="inch"?"in":"mm"}. Write ${letter}${num.intended} for ${num.intended.replace(/\.$/,"")} ${st.units==="inch"?"in":"mm"}.` } : {};
   if (letter==="F"){
-    const u = FEED_UNIT[st.feed]?.[st.units] || "";
+    const u = FEED_UNIT[DIALECT.cycles?.[st.cycleCode]?.feedPerMin ? "perMin" : st.feed]?.[st.units] || "";   // Haas lathe G47: per minute even in G99
     return { g:t, e:vw(style==="short" ? "F" : "feed", value), u:style==="short" ? u : "", d:`Feed rate ${value} ${UNIT_WORDS[u] || ""}` };
   }
   if (letter==="S"){
@@ -313,7 +313,7 @@ function word(t, st, ctx){
   }
   if (letter==="R"){
     const x = st.cycle ? address.cycle : address.arc;
-    return { g:t, e:vsty(x, value), ...imp, d: imp.d2 || (st.cycle ? "Retract plane for the drilling cycle" : "Arc radius") };
+    return { g:t, e:vsty(x, value), ...imp, d: imp.d2 || (!st.cycle ? "Arc radius" : st.cycleCode===DIALECT.engrave?.code ? "Return plane for the engraving" : "Retract plane for the drilling cycle") };
   }
   const cy = st.cycleCode && DIALECT.cycles?.[st.cycleCode];
   if (cy?.labels?.includes(letter)) {

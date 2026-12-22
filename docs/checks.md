@@ -38,6 +38,7 @@ A machine definition file will be able to change any rule's severity or turn it 
 | `pattern-no-cycle` | warning | A Fagor 8055 multiple machining pattern (G60 to G65) with no canned cycle or (MCALL) active to repeat at its points |
 | `cycle-needs-feed-per-min` | error | Fagor 8065 lathe: a live tool cycle (G160 to G163) in G95 with no G94 feed programmed before it |
 | `cycle-stray-word` | info | A word the cycle doesn't use, like Q on a G81 |
+| `cycle-wrong-plane` | error | A cycle that only works in some planes with another one active: Haas G47 engraving needs G17 on a mill, G17 or G19 on a lathe |
 | `missing-label` | error | M97 P, a lathe cycle's P/Q, or a Fagor 8055 G66 label (S, E, D, H, R, I, F, K), pointing to an N number that isn't in the file; on Heidenhain Klartext, a CALL LBL or FN 9 to 12 jump to an LBL that isn't in the file |
 | `no-feed-rate` | error | A G01/G02/G03 move or feed cycle before any F |
 | `feed-mode-changed` | warning | F set under G94 and then used under G95 (or the reverse), which turns 10 ipm into 10 ipr |
@@ -95,7 +96,7 @@ A machine definition file will be able to change any rule's severity or turn it 
 
 `scripts/make-ui-data.mjs` joins the control files into the page's data: each `dialect` becomes `RULES.dialects.<id>`, `words` goes into `DICT.machineOverrides` and `cycleHelp` into `RULES.cycleHelp`. To add a control, add its file and its id to `controls`.
 
-A dialect inherits from another and overrides by key. Objects like `cycles` and `foreign` merge one entry at a time, and `null` removes an inherited entry (Haas has no G87 back bore; it uses G77). Each cycle entry lists `requires`, `optional`, `choices` (one of several sets), `labels` (words that name N numbers), and flags: `feed` (uses F as a feed rate), `leadF` (F is the thread lead), `speed` (needs S), `spindle` (needs the spindle running), `startsSpindle` (the cycle starts it) and `modal` (false for one-shot lathe cycles).
+A dialect inherits from another and overrides by key. Objects like `cycles` and `foreign` merge one entry at a time, and `null` removes an inherited entry (Haas has no G87 back bore; it uses G77). Each cycle entry lists `requires`, `optional`, `choices` (one of several sets), `labels` (words that name N numbers), and flags: `feed` (uses F as a feed rate), `leadF` (F is the thread lead), `speed` (needs S), `spindle` (needs the spindle running), `startsSpindle` (the cycle starts it) `modal` (false for a cycle that works on its own line only), `planes` (the planes it works in), `feedPerMin` (its F is per minute in either feed mode) and `liveTool` (cut by a live tool, so the main spindle can be stopped).
 
 Other dialect keys the checks read: `unitCodes` (the codes that switch inch and metric; `null` when units come from a parameter, as on Okuma lathes where G20 and G21 are home returns), `leadCodes` (motion codes whose F is a thread lead, so the feed checks skip it), `mPerBlock` and `dwellNoDecimal`. A cycle can carry `meaning` to say what a required word does in that cycle, for the missing-word message.
 

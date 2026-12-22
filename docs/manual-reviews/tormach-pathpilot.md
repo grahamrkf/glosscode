@@ -38,7 +38,7 @@ The mills read G code the way LinuxCNC does: G04 P in seconds, L as the repeat c
 - Limits: 256 characters per line, N up to 99,999,999, O labels up to 5 digits (p. 135). Not checked.
 - **Plasma** (UM10770): G15 is the workpiece probe and G16 the pierce (p. 124), which clash with Fanuc polar G15/G16. M200–M213 set the torch, heights, delays, volts, amps and gas pressure (p. 140–141). M64/M65 can take several P words on one line. This waits until plasma is in scope; see [plasma-hypertherm-tormach-centroid.md](plasma-hypertherm-tormach-centroid.md).
 
-- **Mill: G47 isn't a cycle in the tables.** A G47 line with a negative Z after a G00 reads as a rapid below Z0, as it does for Haas G47. G47's words aren't checked.
+- **Mill: G47 isn't a cycle in the tables.** A G47 line with a negative Z after a G00 reads as a rapid below Z0. G47's words aren't checked.
 - **Mill: G54.1 P, G37.1 and the decimal codes** need the parser to read decimal G codes. The M301 to M303 camera codes have no dictionary words, since the manuals don't say what each one does.
 
 ## Errors in the manuals
